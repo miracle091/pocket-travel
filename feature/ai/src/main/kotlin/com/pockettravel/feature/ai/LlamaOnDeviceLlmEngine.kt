@@ -79,12 +79,12 @@ class LlamaOnDeviceLlmEngine @Inject constructor(
         idleReleaser.withModelUse {
             mutex.withLock {
                 val loadTimeMs = loadModelIfNeeded()
-                val start = System.nanoTime()
+                val timer = ElapsedTimer()
                 val answers = prompts.map {
                     engine.resetConversation()
                     _stats.collectTimed(engine.sendUserPrompt(it), { engine.contextUsage.value }) { }
                 }
-                OnDeviceLlmEngine.GenerationBatch(loadTimeMs, (System.nanoTime() - start) / NANOS_PER_MS, answers)
+                OnDeviceLlmEngine.GenerationBatch(loadTimeMs, timer.elapsedMs(), answers)
             }
         }
     }
@@ -172,7 +172,7 @@ class LlamaOnDeviceLlmEngine @Inject constructor(
     // Carica il modello scelto se serve e restituisce i millisecondi impiegati (0 se era gia' in memoria).
     private suspend fun loadModelIfNeeded(): Long {
         if (isSelectedModelLoaded()) return 0L
-        val start = System.nanoTime()
+        val total = ElapsedTimer()
         // Un altro modello in memoria (scelta cambiata): va scaricato prima di caricare quello nuovo.
         if (engine.state.value is InferenceEngine.State.ModelReady) engine.cleanUp()
         loadedModelPath = null
@@ -183,7 +183,7 @@ class LlamaOnDeviceLlmEngine @Inject constructor(
         val definition = aiSettingsStore.selectedModelDefinition()
         check(modelManager.isDownloaded(definition)) { "Modello IA non scaricato" }
         val path = modelManager.modelFile(definition).absolutePath
-        val loadStart = System.nanoTime()
+        val loading = ElapsedTimer()
         _isLoadingModel.value = true
         // Prima del caricamento: una chiusura per memoria avviene spesso proprio qui.
         breadcrumb.write(LoadedModelBreadcrumb.Entry(definition.id, definition.minRamTier, deviceAiCapability.ramTier()))
@@ -205,8 +205,8 @@ class LlamaOnDeviceLlmEngine @Inject constructor(
             _isLoadingModel.value = false
         }
         loadedModelPath = path
-        _stats.update { it.copy(loadedModelId = definition.id, loadTimeMs = (System.nanoTime() - loadStart) / NANOS_PER_MS) }
-        return (System.nanoTime() - start) / NANOS_PER_MS
+        _stats.update { it.copy(loadedModelId = definition.id, loadTimeMs = loading.elapsedMs()) }
+        return total.elapsedMs()
     }
 
     private companion object {
@@ -228,4 +228,11 @@ private class LlamaBenchRunner(
         val nanos = engine.bench(nPrompt, nGen, threads, seed)
         return OnDeviceLlmEngine.BenchRun(nPrompt, nGen, nanos[0], nanos[1])
     }
+}
+
+/** Misura una durata con un orologio monotono ([nanoTime]): un cambio dell'ora di sistema non la altera. */
+internal class ElapsedTimer(private val nanoTime: () -> Long = System::nanoTime) {
+    private val start = nanoTime()
+
+    fun elapsedMs(): Long = (nanoTime() - start) / NANOS_PER_MS
 }
