@@ -309,26 +309,66 @@ ASK = {
 }
 
 
-def _poi_name(rng, cat, locale, surnames, places, names):
+# Domande che chiedono un tipo preciso di POI della categoria (una chiesa, non un luogo di culto qualunque): la risposta
+# usa solo POI di quel tipo. Per tipo: parole della domanda, parole del nome del POI, inizio della risposta (IT, EN), nomi
+# in piu' per lingua locale quando NAMES non ne ha di quel tipo. Le domande generiche ("Dove posso pregare") restano sulla
+# categoria intera. Senza questa tabella "C'è una chiesa?" riceveva a volte la moschea o il tempio piu' vicini.
+KINDS = {
+    "LUOGHI_DI_CULTO": [
+        (r"chies|\bmessa\b|duomo|basilic|parrocchi|church|cathedral|\bmass\b", r"Chiesa|Iglesia|Parroquia|Église|[Kk]irche|Church",
+         ("La chiesa più vicina", "The nearest church"), {}),
+        (r"mosche|mosque", r"Mosche|Mezquita|Mosquée|Mosque", ("La moschea più vicina", "The nearest mosque"), {}),
+        (r"sinagog|synagog", r"Sinagoga|Synagog", ("La sinagoga più vicina", "The nearest synagogue"), {}),
+        (r"\btempi|\btemple", r"Tempio|Temple", ("Il tempio più vicino", "The nearest temple"), {}),
+    ],
+    "ALLOGGIO": [
+        (r"ostell|hostel", r"Ostello|Hostel|Albergue|Auberge de jeunesse|Jugendherberge", ("L'ostello più vicino", "The nearest hostel"),
+         {"it": ["Ostello {p}"], "es": ["Albergue {p}"], "fr": ["Auberge de jeunesse {p}"], "de": ["Jugendherberge {p}"], "en": ["{p} Hostel"]}),
+        (r"pension|\bB&B\b|guest ?house", r"Pension|\bB&B\b|Guest House|Hostal|Chambres d'hôtes",
+         ("La pensione o il B&B più vicino", "The nearest guesthouse or B&B"), {"fr": ["Chambres d'hôtes {s}"]}),
+    ],
+    "CIBO_BEVANDE": [
+        (r"\bpub\b", r"\bPub\b|\bInn\b|\bArms\b", ("Il pub più vicino", "The nearest pub"),
+         {"it": ["Pub {p}"], "es": ["Pub {s}"], "fr": ["Pub {p}"], "de": ["Pub am {p}"], "en": ["The {p} Arms"]}),
+        (r"\bbar\b|caf[eé]", r"\bBar\b|Caf[eé]", ("Il bar più vicino", "The nearest café"), {}),
+        (r"trattori|pizzeri|\bdiner\b", r"Trattoria|Pizzeria|Diner", ("La trattoria o pizzeria più vicina", "The nearest diner"), {}),
+    ],
+}
+
+
+def question_kind(cat, question):
+    """Il tipo di KINDS che [question] chiede nella categoria [cat], o None se la domanda vale per tutta la categoria."""
+    return next((k for k in KINDS.get(cat, []) if re.search(k[0], question, re.I)), None)
+
+
+def _kind_names(kind, cat, locale, names):
+    """I nomi di [names] del tipo [kind] per la lingua locale, piu' quelli propri del tipo."""
+    return [n for n in names[cat][locale] if re.search(kind[1], n)] + kind[3].get(locale, [])
+
+
+def _poi_name(rng, cat, locale, surnames, places, names, choices=None):
     if CATS[cat][4] and rng.random() < 0.4:
         return CATS[cat][4]  # senza nome in OSM: GeneratePoi usa il valore del tag
-    return rng.choice(names[cat][locale]).format(s=rng.choice(surnames[locale]), p=rng.choice(places[locale]))
+    return rng.choice(choices or names[cat][locale]).format(s=rng.choice(surnames[locale]), p=rng.choice(places[locale]))
 
 
-def nearby_pois(rng, must=None, avoid=None, surnames=SURNAMES, places=PLACES, names=NAMES):
+def nearby_pois(rng, must=None, avoid=None, surnames=SURNAMES, places=PLACES, names=NAMES, kind=None):
     """POI sintetici attorno a un punto come li vede nearbyPoiContext: (raggio, [(categoria, nome, metri, orari)]) con il
     raggio e il taglio di PoiRepository.nearby e NEARBY_CONTEXT_MAX. [must]: una categoria che deve esserci; [avoid]: una
-    che non deve esserci. [surnames], [places] e [names]: altri nomi per lingua locale (il test esteso usa nomi fuori dal
-    training e i luoghi di culto di prima, cosi' le sue righe non cambiano)."""
+    che non deve esserci; [kind]: il tipo di KINDS che il POI di [must] deve avere. [surnames], [places] e [names]: altri
+    nomi per lingua locale (il test esteso usa nomi fuori dal training e i luoghi di culto di prima, cosi' le sue righe non
+    cambiano)."""
     cats, weights = list(CAT_WEIGHTS), list(CAT_WEIGHTS.values())
     while True:
         locale = rng.choice(list(surnames))
         count = rng.choice([rng.randint(8, 30), rng.randint(3, 15), rng.randint(1, 6)])  # centro, quartiere, campagna
+        drawn = rng.choices(cats, weights, k=count)
         pois, seen = [], set()
-        for cat in rng.choices(cats, weights, k=count) + ([must] if must else []):
+        for i, cat in enumerate(drawn + ([must] if must else [])):
             if cat == avoid:
                 continue
-            name = _poi_name(rng, cat, locale, surnames, places, names)
+            choices = _kind_names(kind, cat, locale, names) if kind and i == len(drawn) else None
+            name = _poi_name(rng, cat, locale, surnames, places, names, choices)
             if name in seen and name != CATS[cat][4]:
                 continue
             seen.add(name)
@@ -337,7 +377,7 @@ def nearby_pois(rng, must=None, avoid=None, surnames=SURNAMES, places=PLACES, na
         pois.sort(key=lambda p: p[2])
         radius = nearby_radius([p[2] for p in pois])
         shown = [p for p in pois if p[2] <= radius][:NEARBY_CONTEXT_MAX]
-        if shown and (must is None or any(p[0] == must for p in shown)):
+        if shown and (must is None or any(p[0] == must and (kind is None or re.search(kind[1], p[1])) for p in shown)):
             return radius, shown
 
 
@@ -360,7 +400,8 @@ def poi_example(rng, lang, refusal, asks=None, surnames=SURNAMES, places=PLACES,
     if x < 0.3 and cat:  # il blocco c'e' ma senza la categoria chiesta
         radius, pois = nearby_pois(rng, avoid=cat, surnames=surnames, places=places, names=names)
         return poi_context(pois, radius, lang), q, refusal(topic), "neg"
-    radius, pois = nearby_pois(rng, must=cat, surnames=surnames, places=places, names=names)
+    kind = question_kind(cat, q)
+    radius, pois = nearby_pois(rng, must=cat, surnames=surnames, places=places, names=names, kind=kind)
     block = poi_context(pois, radius, lang)
     if cat is None:
         refs = [f"{_poi_ref(p, lang)} ({p[2]} m)" for p in pois[:3]]
@@ -370,7 +411,9 @@ def poi_example(rng, lang, refusal, asks=None, surnames=SURNAMES, places=PLACES,
         else:
             answer = f"Entro {radius} m dalla tua posizione " + ("il più vicino è " if len(refs) == 1 else "i più vicini sono ") + listed + "."
         return block, q, answer, "pos"
-    found = [p for p in pois if p[0] == cat]
+    found = [p for p in pois if p[0] == cat and (kind is None or re.search(kind[1], p[1]))]
+    if kind:
+        lead = kind[2][1 if en else 0]
     first = found[0]
     if first[1] == CATS[cat][4]:
         sentences = [f"{lead} is {first[2]} m away." if en else f"{lead} è a {first[2]} m."]

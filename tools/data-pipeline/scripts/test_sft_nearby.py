@@ -16,8 +16,9 @@ import generate_eval_set
 import generate_sft
 import generate_sft_dataset as it
 import generate_sft_dataset_en
-from sft_nearby import (ASK, CATS, HEADSIGNS, MODES, NEARBY_CONTEXT_MAX, NEARBY_WORDS, PLACES, SURNAMES, TRANSIT_ASK,
-                        TRANSIT_WORDS, departures, nearby_pois, nearby_radius, poi_context, poi_example, transit_context, transit_example)
+from sft_nearby import (ASK, CATS, HEADSIGNS, KINDS, MODES, NEARBY_CONTEXT_MAX, NEARBY_WORDS, PLACES, SURNAMES, TRANSIT_ASK,
+                        TRANSIT_WORDS, departures, nearby_pois, nearby_radius, poi_context, poi_example, question_kind,
+                        transit_context, transit_example)
 
 RES = Path(__file__).resolve().parents[3] / "core" / "ui" / "src" / "main" / "res"
 REFUSAL = {"it": "Il contesto non contiene informazioni", "en": "The context does not contain information"}
@@ -146,6 +147,58 @@ class ExamplesTest(unittest.TestCase):
                         self.assertIn(fact, block, f"{answer}\n{block}")
             share = kinds.count("neg") / len(kinds)
             self.assertTrue(0.15 < share < 0.4, share)
+
+    def _answered_names(self, rng, lang, asks=None, n=3000):
+        """[(domanda, nomi dei POI della categoria chiesta citati nella risposta, risposta)] delle risposte positive."""
+        out = []
+        for _ in range(n):
+            block, q, answer, kind = poi_example(rng, lang, refusal(lang), asks)
+            if kind == "neg" or block is None:
+                continue
+            cat = next((c for c, (qs, *_) in (asks or ASK[lang]).items() if c and q in qs), None)
+            if cat is None:
+                continue
+            label = CATS[cat][1 if lang == "en" else 0] + ": "
+            line = next(l for l in block.split("\n") if l.startswith(label))
+            names = [m for m in re.findall(r"(?:^|\), )([^()]+?) \(\d+ m", line[len(label):]) if m in answer]
+            out.append((q, cat, names, answer))
+        return out
+
+    def test_domande_su_un_tipo_preciso_rispondono_solo_con_quel_tipo(self):
+        # "C'è una chiesa?" non riceve la moschea piu' vicina, "Is there a hostel?" non riceve un hotel, e cosi' via.
+        seen = set()
+        for lang in ("it", "en"):
+            for q, cat, names, answer in self._answered_names(random.Random(17), lang, n=6000):
+                kind = question_kind(cat, q)
+                if kind is None:
+                    continue
+                seen.add((lang, kind[1]))
+                self.assertTrue(names, f"{q}\n{answer}")
+                for name in names:
+                    self.assertRegex(name, kind[1], f"{q}\n{answer}")
+                self.assertTrue(answer.startswith(kind[2][1 if lang == "en" else 0]), answer)
+        self.assertIn(("it", KINDS["LUOGHI_DI_CULTO"][0][1]), seen)
+        self.assertIn(("en", KINDS["ALLOGGIO"][0][1]), seen)
+        self.assertIn(("en", KINDS["CIBO_BEVANDE"][0][1]), seen)
+
+    def test_moschea_sinagoga_e_tempio_chiesti_per_nome(self):
+        for lang, qs in (("it", ["C'è una moschea qui vicino?", "C'è una sinagoga qui vicino?", "C'è un tempio qui vicino?"]),
+                         ("en", ["Is there a mosque nearby?", "Is there a synagogue nearby?", "Is there a temple nearby?"])):
+            asks = {None: ASK[lang][None], "LUOGHI_DI_CULTO": (qs, *ASK[lang]["LUOGHI_DI_CULTO"][1:])}
+            seen = set()
+            for q, cat, names, answer in self._answered_names(random.Random(23), lang, asks, n=600):
+                kind = question_kind(cat, q)
+                seen.add(q)
+                self.assertTrue(names and all(re.search(kind[1], n) for n in names), f"{q}\n{answer}")
+            self.assertEqual(seen, set(qs))
+
+    def test_domande_generiche_usano_tutta_la_categoria(self):
+        # "Dove posso pregare" e "Where can I sleep" possono ricevere qualunque POI della categoria.
+        for lang, cat, q, other in (("it", "LUOGHI_DI_CULTO", "Dove posso pregare qui vicino?", r"Moschea|Mosquée|Mezquita|Moschee|Sinagoga|Synagog"),
+                                    ("en", "ALLOGGIO", "Where can I sleep around here?", r"Hotel|Hôtel")):
+            self.assertIsNone(question_kind(cat, q))
+            names = {n for qq, _, ns, _ in self._answered_names(random.Random(29), lang, n=6000) if qq == q for n in ns}
+            self.assertTrue(any(re.search(other, n) for n in names), names)
 
     def test_reti_scadute_nelle_risposte(self):
         # Le risposte che citano partenze stimate o una rete scaduta hanno la stessa cosa nel blocco; un mezzo assente
