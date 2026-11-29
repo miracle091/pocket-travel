@@ -29,7 +29,7 @@ enum class OnlineProvider(
         "https://api.mistral.ai/v1",
         "https://console.mistral.ai/api-keys",
         null,
-        "https://docs.mistral.ai/getting-started/models/",
+        "https://docs.mistral.ai/models",
         OnlineTerms(OnlinePrivacy.FREE_PLAN_TRAINING, "https://help.mistral.ai/en/articles/455207"),
     ),
     GEMINI(
@@ -45,7 +45,7 @@ enum class OnlineProvider(
         "https://api.anthropic.com/v1",
         "https://platform.claude.com/settings/keys",
         "sk-ant-",
-        "https://platform.claude.com/docs/en/about-claude/models",
+        "https://platform.claude.com/docs/en/models/overview",
         OnlineTerms(OnlinePrivacy.KEPT_FOR_ABUSE_CHECKS, "https://privacy.claude.com/en/articles/7996866", api = OnlineApi.ANTHROPIC_MESSAGES),
     ),
     REGOLO(
@@ -83,7 +83,7 @@ enum class OnlineProvider(
     DEEPINFRA(
         "DeepInfra",
         "https://api.deepinfra.com/v1/openai",
-        "https://deepinfra.com/dash/api_keys",
+        "https://deepinfra.com/dash/keys",
         null,
         "https://deepinfra.com/models/text-generation",
         OnlineTerms(OnlinePrivacy.NOT_KEPT, "https://docs.deepinfra.com/account/data-privacy"),

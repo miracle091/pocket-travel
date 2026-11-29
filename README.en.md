@@ -110,7 +110,7 @@ The models offered for each service, with the estimated cost of 100 questions, c
 | [Scaleway](https://console.scaleway.com/iam/api-keys) | `mistral-small-3.2-24b-instruct-2506` | `mistral-medium-3.5-128b` |
 | [Inceptron](https://console.inceptron.io/dashboard/account) | `zai-org/GLM-5.3-Flash` | `zai-org/GLM-5.3` |
 | [Fireworks AI](https://app.fireworks.ai/settings/users/api-keys) | `accounts/fireworks/models/glm-5p3-flash` | `accounts/fireworks/models/glm-5p3` |
-| [DeepInfra](https://deepinfra.com/dash/api_keys) | `mistralai/Mistral-Small-3.2-24B-Instruct-2506` | `zai-org/GLM-5.3` |
+| [DeepInfra](https://deepinfra.com/dash/keys) | `mistralai/Mistral-Small-3.2-24B-Instruct-2506` | `zai-org/GLM-5.3` |
 | [Groq](https://console.groq.com/keys) | `openai/gpt-oss-120b` | – |
 | [OpenRouter](https://openrouter.ai/keys) | `openai/gpt-6-luna` | `anthropic/claude-sonnet-5.5` |
 | [Z.ai (GLM)](https://z.ai/manage-apikey/apikey-list) | `glm-5.3-flash` | `glm-5.3` |
