@@ -14,6 +14,7 @@ import sys
 import tempfile
 import types
 import unittest
+import urllib.error
 import warnings
 from pathlib import Path
 from unittest import mock
@@ -100,13 +101,13 @@ class EvalGgufTest(unittest.TestCase):
                 mock.patch("subprocess.Popen", return_value=server) as popen, \
                 mock.patch("urllib.request.urlopen", side_effect=urlopen), mock.patch("time.sleep"), \
                 mock.patch("status.phase"), mock.patch("gpu_lock.gpu_job"):  # niente lucchetto ne' monitor veri
+            self.popen, self.server = popen, server  # anche se lo script esce con un errore
             try:
                 runpy.run_path(str(HERE / "eval_gguf.py"), run_name="__main__")
             except SystemExit as e:
                 self.assertIn(e.code, (0, None))
             finally:
                 gc.collect()  # lo script lascia aperto il file di --answers: va chiuso prima di cancellare la cartella
-        self.popen, self.server = popen, server
         return out.getvalue()
 
     def test_prompt_chatml_grezzo_e_punteggio(self):
@@ -120,6 +121,37 @@ class EvalGgufTest(unittest.TestCase):
         self.assertIn("POS: rifiuto sbagliato 0.0% | inizio uguale all'atteso 100.0%", out)
         self.assertIn("NEG: rifiuta 100.0% | tema del rifiuto giusto 100.0%", out)
         self.server.kill.assert_called()   # il server si chiude sempre
+
+    def test_errore_del_server_lo_riavvia_e_ripete_la_domanda(self):
+        rows = [row("pos", "Sei una guida.\n\nDOMANDA: Cosa mangiare?", "Si mangia il pesce fresco ovunque.")]
+        fails = [urllib.error.HTTPError("u", 500, "Internal Server Error", {}, None)]
+
+        def handler(path, body):
+            if fails:
+                raise fails.pop()
+            return {"content": "Si mangia il pesce fresco ovunque."}
+
+        out = self.run_script("--answers", str(self.tmp / "a.jsonl"), rows=rows, handler=handler)
+        self.assertEqual(2, self.popen.call_count)  # avvio e un riavvio
+        self.assertIn("riavvio 1/2", out)
+        self.assertIn("inizio uguale all'atteso 100.0%", out)
+        self.assertEqual(1, len((self.tmp / "a.jsonl").read_text(encoding="utf-8").splitlines()))
+
+    def test_errore_del_server_che_si_ripete_chiude_la_prova(self):
+        def handler(path, body):
+            raise urllib.error.HTTPError("u", 500, "Internal Server Error", {}, None)
+
+        with self.assertRaises(urllib.error.HTTPError):
+            self.run_script(rows=[row("pos", "Sei una guida.\n\nDOMANDA: Cosa mangiare?", "Pesce.")], handler=handler)
+        self.assertEqual(3, self.popen.call_count)  # avvio e 2 riavvii, poi l'errore: la prova si riprende da --answers
+
+    def test_errore_400_non_riavvia_il_server(self):
+        def handler(path, body):
+            raise urllib.error.HTTPError("u", 400, "Bad Request", {}, None)
+
+        with self.assertRaises(urllib.error.HTTPError):
+            self.run_script(rows=[row("pos", "Sei una guida.\n\nDOMANDA: Cosa mangiare?", "Pesce.")], handler=handler)
+        self.assertEqual(1, self.popen.call_count)  # richiesta sbagliata: un riavvio darebbe lo stesso errore
 
     def test_multi_turn_manda_i_turni_prima_e_conta_per_tipo(self):
         follow = {**row("pos", "Sei una guida.\n\nDOMANDA: E per dormire?", "Ci sono ostelli in centro."), "turns": "seguito"}

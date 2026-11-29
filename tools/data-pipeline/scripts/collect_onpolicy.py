@@ -27,7 +27,7 @@ import gpu_lock
 import vram
 from eval_common import (Synced, ANSWER_TOKENS, MAX_ANSWER_CHARS, SFT_DIR, TEST_REGIONS, chatml_prompt, drop_partial_line,
                          extended_file, find_llama_bin, instruction_checks, dataset_lang, llama_env,
-                         post_json, read_jsonl_lenient, refusal_prefix, start_llama_server, with_user_instructions_only)
+                         read_jsonl_lenient, refusal_prefix, RestartingServer, start_llama_server, with_user_instructions_only)
 
 # Prompt al piu' per gruppo, su --prompts 5000: i gruppi deboli del test esteso del v11 per intero, gli altri a campione.
 QUOTAS = {"pos_near": 1.0, "neg_near": 1.0, "pos_dep": 1.0, "neg_dep": 1.0,
@@ -132,8 +132,8 @@ def main():
     if a.gpu_layers:
         vram.check_llama(exe, llama_env(exe), a.device, a.max_vram_held)
     # 8192 token per slot, come DEFAULT_CONTEXT_SIZE di ai_chat.cpp (llama-server divide -c tra gli slot)
-    server, url = start_llama_server(exe, ["-m", str(a.model), "-c", str(8192 * a.parallel), "-np", str(a.parallel), "--no-webui",
-                                           "-ngl", str(a.gpu_layers), *(["--device", a.device] if a.device else [])])
+    llama = RestartingServer(lambda: start_llama_server(exe, ["-m", str(a.model), "-c", str(8192 * a.parallel), "-np", str(a.parallel), "--no-webui",
+                                                        "-ngl", str(a.gpu_layers), *(["--device", a.device] if a.device else [])]))
     try:
 
         def complete(prompt, seed):
@@ -141,7 +141,7 @@ def main():
             sampling = {"temperature": 0, "top_k": 1} if seed is None else {
                 "temperature": a.temperature, "top_k": 0, "top_p": 1.0, "min_p": 0.0, "seed": seed}
             body = {"prompt": prompt, "n_predict": ANSWER_TOKENS, "cache_prompt": True, **sampling}
-            return post_json(f"{url}/completion", body, 600)["content"].strip()
+            return llama.post("/completion", body)["content"].strip()
 
         def collect(row):
             # stesso prompt ChatML grezzo di eval_gguf.py: i modelli v11 non hanno il blocco <think> (text_only.py)
@@ -163,7 +163,7 @@ def main():
                 bad += any(s["label"] == "bad" for s in result["samples"])
                 progress.update(n, f"prompt con errori {bad}")
     finally:
-        server.kill()
+        llama.kill()
 
     report(read_jsonl_lenient(a.out))
     return 0

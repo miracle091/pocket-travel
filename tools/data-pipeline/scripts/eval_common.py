@@ -11,7 +11,9 @@ import shutil
 import socket
 import subprocess
 import sys
+import threading
 import time
+import urllib.error
 import urllib.request
 from contextlib import contextmanager
 from pathlib import Path
@@ -97,7 +99,12 @@ def start_llama_server(exe, args, log_path=None, attempts=600):
         port = s.getsockname()[1]
     cmd = [exe, *args, "--host", "127.0.0.1", "--port", str(port)]
     url = f"http://127.0.0.1:{port}"
-    log = open(log_path, "w+b") if log_path else None
+    # in aggiunta: dopo un riavvio (RestartingServer) il log tiene anche il crash precedente
+    log = open(log_path, "a+b") if log_path else None
+    if log:
+        log.write(f"== {time.strftime('%Y-%m-%d %H:%M:%S')} avvio: {' '.join(cmd)}\n".encode())
+        log.flush()
+        start = log.tell()
     try:
         server = subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=log or subprocess.DEVNULL, env=llama_env(exe))
         reason = f"non pronto dopo {attempts // 2} secondi"
@@ -116,7 +123,7 @@ def start_llama_server(exe, args, log_path=None, attempts=600):
         server.wait()
         tail = ""
         if log:
-            log.seek(0)
+            log.seek(start)
             tail = "\n" + log.read().decode("utf-8", "replace")[-2000:]
         raise SystemExit(f"llama-server {reason}: {' '.join(cmd)}{tail}")
     finally:
@@ -138,6 +145,36 @@ def post_json(url, payload, timeout):
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     with urllib.request.urlopen(urllib.request.Request(url, data, {"Content-Type": "application/json"}), timeout=timeout) as r:
         return json.load(r)
+
+
+class RestartingServer:
+    """llama-server avviato da [start] () -> (processo, url), che post() riavvia quando una richiesta riceve un errore
+    5xx o nessuna risposta (server crashato, Vulkan perso, CPU satura), ripetendo poi la richiesta, fino a [restarts]
+    volte per richiesta: senza, un guasto di un momento chiude un giro di ore. Un 4xx no: con la stessa richiesta il
+    server riavviato darebbe lo stesso errore. Con piu' thread un guasto riavvia il server una volta sola: chi trova il
+    server gia' riavviato da un altro thread ripete la richiesta e basta."""
+
+    def __init__(self, start, restarts=2):
+        self._start, self._restarts, self._lock = start, restarts, threading.Lock()
+        self.process, self.url = start()
+
+    def post(self, path, payload, timeout=600):
+        for attempt in range(self._restarts + 1):
+            process = self.process
+            try:
+                return post_json(f"{self.url}{path}", payload, timeout)
+            except OSError as e:  # HTTPError e URLError sono OSError, come i timeout e le connessioni chiuse
+                if attempt == self._restarts or isinstance(e, urllib.error.HTTPError) and e.code < 500:
+                    raise
+                with self._lock:
+                    if self.process is process:
+                        print(f"llama-server: {e}; riavvio {attempt + 1}/{self._restarts}", flush=True)
+                        self.kill()
+                        self.process, self.url = self._start()
+
+    def kill(self):
+        self.process.kill()
+        self.process.wait()
 
 
 SFT_DIR = Path(__file__).resolve().parent.parent / "data" / "sft"

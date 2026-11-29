@@ -19,7 +19,7 @@ from pathlib import Path
 from gguf import GGUFReader
 
 import eval_retrieval as ev
-from eval_common import chatml_prompt, find_llama_bin, post_json, start_llama_server, uses_empty_think
+from eval_common import RestartingServer, chatml_prompt, find_llama_bin, start_llama_server, uses_empty_think
 
 SERIES = ["direct", "reworded", "dev", "dev2", "other-lang", "control"]
 
@@ -52,8 +52,8 @@ def main():
     labels = {name: group for name, _, group in ev.MODEL_CATEGORY_LABELS[a.lang]}
     grammar = ev.model_category_grammar(a.lang)
     exe = find_llama_bin("llama-server", a.llama_cpp)
-    server, url = start_llama_server(exe, ["-m", str(a.model), "-c", "4096", "-np", "1", "--no-webui", "-ngl", str(a.gpu_layers),
-                                           *(["--device", a.device] if a.device else [])])
+    llama = RestartingServer(lambda: start_llama_server(exe, ["-m", str(a.model), "-c", "4096", "-np", "1", "--no-webui",
+                                                             "-ngl", str(a.gpu_layers), *(["--device", a.device] if a.device else [])]))
     try:
         result = {}
         template = GGUFReader(a.model).fields.get("tokenizer.chat_template")
@@ -62,9 +62,9 @@ def main():
             # Come ai_chat.cpp: un turno utente, piu' il blocco <think> vuoto per i template con enable_thinking
             prompt = chatml_prompt(ev.model_category_prompt(q, a.lang), think)
             body = {"prompt": prompt, "n_predict": 8, "temperature": 0, "top_k": 1, "grammar": grammar}
-            result[q] = labels.get(post_json(f"{url}/completion", body, 120)["content"].strip())
+            result[q] = labels.get(llama.post("/completion", body, 120)["content"].strip())
     finally:
-        server.kill()
+        llama.kill()
     a.out.write_text(json.dumps(result, ensure_ascii=False, indent=0), encoding="utf-8")
     print(f"{len(result)} domande in {a.out}")
 

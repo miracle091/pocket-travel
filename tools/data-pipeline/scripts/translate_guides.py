@@ -60,7 +60,7 @@ from pathlib import Path
 
 import city_population
 import translate_dataset as ts
-from eval_common import Synced, drop_partial_line, post_json
+from eval_common import RestartingServer, Synced, drop_partial_line
 from status import Progress
 import vram
 from untrusted_text import strip_markup
@@ -440,13 +440,13 @@ def start_llama_server(gguf, llama_cpp, device, log_path, parallel=1, max_vram_h
                                     "--device", device], log_path)
 
 
-def llama_chat(url):
+def llama_chat(llama):
     """chat(testo, temperatura=0, seme=0) -> risposta del modello, con LLAMA_PROMPT davanti al testo, senza tag HTML
     ne' token di template (il testo delle guide non e' fidato: vedi untrusted_text.py)."""
     def chat(text, temperature=0, seed=0):
         body = {"messages": [{"role": "user", "content": f"{LLAMA_PROMPT}\n\n{strip_markup(text)}"}], "temperature": temperature,
                 "seed": seed, "max_tokens": 2048, "chat_template_kwargs": {"enable_thinking": False}}
-        return post_json(f"{url}/v1/chat/completions", body, 600)["choices"][0]["message"]["content"]
+        return llama.post("/v1/chat/completions", body)["choices"][0]["message"]["content"]
     return chat
 
 
@@ -775,17 +775,18 @@ def main(argv=None):
             register_check.load(args.morphit)
             gpu_lock.gpu_job("translate_guides.py")
             server_log = args.translations.with_suffix(".server.log")
-            server, url = start_llama_server(args.gguf, args.llama_cpp, args.device, server_log, args.parallel, args.max_vram_held)
+            # un server caduto si riavvia (RestartingServer): senza, ogni blocco dopo il guasto fallirebbe fino alla scadenza
+            llama = RestartingServer(lambda: start_llama_server(args.gguf, args.llama_cpp, args.device, server_log, args.parallel,
+                                                                args.max_vram_held))
             # l'attesa del lucchetto e il caricamento del modello non consumano il tempo della traduzione
             deadline = min(time.time() + args.max_seconds, args.deadline)
             try:
-                counts = translate_paragraphs(picks, store, llama_chat(url), read_corrections(),
+                counts = translate_paragraphs(picks, store, llama_chat(llama), read_corrections(),
                                               register_check.hits, deadline, args.parallel)
                 if counts["errori"]:
                     print(f"blocchi non tradotti: log di llama-server in {server_log}", file=sys.stderr)
             finally:
-                server.terminate()
-                server.wait()
+                llama.kill()
         translated, missing = overlay_from_store(picks, store)
         print(f"traduzioni: {len(picks)} categorie da tradurre, {len(translated)} tradotte, {len(missing)} paragrafi "
               "senza traduzione", file=sys.stderr)

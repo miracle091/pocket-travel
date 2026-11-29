@@ -13,7 +13,9 @@ import re
 import subprocess
 import sys
 import tempfile
+import threading
 import unittest
+import urllib.error
 from contextlib import redirect_stdout
 from pathlib import Path
 from unittest import mock
@@ -296,6 +298,35 @@ def row(kind, question="Q", answer="A", lang="it", region="canada", category="c"
     prompt = ("You are an offline travel guide.\n\nQUESTION: " if lang == "en" else "Sei una guida.\n\nDOMANDA: ") + question
     return {"kind": kind, "region": region, "category": category,
             "messages": [{"role": "user", "content": prompt}, {"role": "assistant", "content": answer}]}
+
+
+class RestartingServerTest(unittest.TestCase):
+    def test_un_guasto_visto_da_due_thread_riavvia_il_server_una_volta(self):
+        starts = []
+
+        def start():
+            starts.append(mock.Mock())
+            return starts[-1], f"http://s{len(starts)}"
+
+        llama = eval_common.RestartingServer(start)
+        both_failed = threading.Barrier(2)
+
+        def post_json(url, payload, timeout):
+            if url.startswith("http://s1"):
+                both_failed.wait(5)  # le due richieste falliscono sullo stesso server
+                raise urllib.error.HTTPError(url, 500, "Internal Server Error", {}, None)
+            return {"url": url}
+
+        replies = []
+        with mock.patch.object(eval_common, "post_json", post_json), redirect_stdout(io.StringIO()):
+            threads = [threading.Thread(target=lambda: replies.append(llama.post("/completion", {}))) for _ in range(2)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join(10)
+        self.assertEqual(2, len(starts))  # avvio e un solo riavvio
+        starts[0].kill.assert_called_once()
+        self.assertEqual([{"url": "http://s2/completion"}] * 2, replies)
 
 
 class SyncedTest(unittest.TestCase):
@@ -824,6 +855,17 @@ class StartLlamaServerTest(unittest.TestCase):
                 self.start("import sys; print('opzione sconosciuta', file=sys.stderr); sys.exit(5)", log_path=log, attempts=60)
         self.assertIn("uscito con codice 5", str(ctx.exception))
         self.assertIn("opzione sconosciuta", str(ctx.exception))
+
+    def test_un_nuovo_avvio_tiene_il_log_del_precedente(self):
+        with tempfile.TemporaryDirectory() as d:
+            log = Path(d) / "server.log"
+            for reason in ("crash precedente", "secondo avvio"):
+                with self.assertRaises(SystemExit) as ctx:
+                    self.start(f"import sys; print('{reason}', file=sys.stderr); sys.exit(5)", log_path=log, attempts=60)
+            text = log.read_text(encoding="utf-8")
+        self.assertIn("crash precedente", text)
+        self.assertIn("secondo avvio", text)
+        self.assertNotIn("crash precedente", str(ctx.exception))  # il motivo riporta solo l'ultimo avvio
 
     def test_mai_pronto_esce_con_un_messaggio_e_chiude_il_processo(self):
         started, real_popen = [], subprocess.Popen

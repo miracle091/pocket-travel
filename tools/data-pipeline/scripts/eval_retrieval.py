@@ -90,7 +90,7 @@ from contextlib import closing
 from pathlib import Path
 
 import city_wikipedia
-from eval_common import file_sha256, post_json
+from eval_common import file_sha256
 # Liste di parole dell'app (stopword sempre; categorie e previsioni solo con --word-lists), dal file che legge anche l'app.
 from word_lists import (CATEGORY_GUIDE_WORDS, CATEGORY_TRIGGERS, FORECAST_STEMS, HISTORY_CLIMATE_WORDS, NEAR_TIME_STEMS,
                         STOPWORDS)
@@ -1217,7 +1217,7 @@ class RerankScorer:
     def __init__(self, model, llama_cpp, gpu_layers, device, cache_file, user_instructions_only=False):
         self.user_instructions_only = user_instructions_only  # punteggio "refusal" col prompt dei modelli v12
         from gguf import GGUFReader
-        from eval_common import chatml_prompt, find_llama_bin, on_device_prompt, start_llama_server, uses_empty_think
+        from eval_common import RestartingServer, chatml_prompt, find_llama_bin, on_device_prompt, start_llama_server, uses_empty_think
         self.chatml_prompt, self.on_device_prompt = chatml_prompt, on_device_prompt
         template = GGUFReader(model).fields.get("tokenizer.chat_template")
         self.think = uses_empty_think(bytes(template.parts[template.data[0]]).decode("utf-8") if template is not None else None)
@@ -1226,13 +1226,13 @@ class RerankScorer:
         self.calls = 0
         self.lock = threading.Lock()
         exe = find_llama_bin("llama-server", llama_cpp)
-        self.server, self.url = start_llama_server(
+        self.llama = RestartingServer(lambda: start_llama_server(
             exe, ["-m", str(model), "-c", str(4096 * RERANK_SLOTS), "-np", str(RERANK_SLOTS), "--no-webui",
-                  "-ngl", str(gpu_layers), *(["--device", device] if device else [])])
+                  "-ngl", str(gpu_layers), *(["--device", device] if device else [])]))
         atexit.register(self.close)
 
     def post(self, path, payload):
-        return post_json(self.url + path, payload, 300)
+        return self.llama.post(path, payload, 300)
 
     def next_probs(self, prompt, grammar=None):
         """({id: probabilita'}, {id: testo}) dei 20 primi token dopo [prompt] (testo, o lista di testo e id): con la
@@ -1286,10 +1286,9 @@ class RerankScorer:
         os.replace(part, self.cache_file)
 
     def close(self):
-        if self.server.poll() is None:
-            self.save()
-            self.server.kill()
-            self.server.wait()
+        self.save()  # anche con il server caduto: le risposte gia' avute non si chiedono di nuovo
+        if self.llama.process.poll() is None:
+            self.llama.kill()
 
 
 # --- ricerca per paragrafi (--paragraphs, solo misura) ------------------------------------------------------------------

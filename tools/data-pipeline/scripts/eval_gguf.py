@@ -46,8 +46,8 @@ from gguf import GGUFReader
 import gpu_lock
 import vram
 from eval_common import (Synced, ANSWER_POSITIONS, ANSWER_TOKENS, DEFAULT_DATASET, answer_kind, chatml_prompt, context_report, dataset_lang, drop_partial_line, find_llama_bin, print_context_use_report,
-                         echoed_injection, injection_report, injection_rows, instruction_checks, uses_part, is_refusal, knowledge_turns, lang_mismatch, obeyed_injection, llama_env, load_test_rows, move_answer, on_device_prompt, post_json, print_app_sampling_report, print_instruction_report, print_lang_report,
-                         print_pair_consistency, print_report, question_lang, question_of, read_jsonl_lenient, refusal_prefix, refusal_summary, sample, score, start_llama_server,
+                         echoed_injection, injection_report, injection_rows, instruction_checks, uses_part, is_refusal, knowledge_turns, lang_mismatch, obeyed_injection, llama_env, load_test_rows, move_answer, on_device_prompt, print_app_sampling_report, print_instruction_report, print_lang_report,
+                         print_pair_consistency, print_report, question_lang, question_of, read_jsonl_lenient, refusal_prefix, refusal_summary, RestartingServer, sample, score, start_llama_server,
                          text_lang, uses_empty_think, with_user_instructions_only, without_user_instructions_only)
 from status import Progress, phase
 
@@ -184,10 +184,6 @@ def start_server():
     return start_llama_server(exe, args)
 
 
-def post(url, path, body):
-    return post_json(f"{url}{path}", body, 600)
-
-
 def prompt_of(content, history=()):
     """Il prompt ChatML per il testo del turno utente dell'app, con il turno system di --system o --knowledge-system e i
     turni prima ([history], righe a piu' turni)."""
@@ -201,9 +197,9 @@ def prompt_of(content, history=()):
     return chatml_prompt(content, empty_think, a.system, history)
 
 
-def ask(url, content, history=()):
+def ask(llama, content, history=()):
     """(risposta, troncata): troncata se llama-server si e' fermato al limite di token (stop_type "limit")."""
-    reply = post(url, "/completion", {"prompt": prompt_of(content, history), "n_predict": ANSWER_TOKENS, "temperature": 0,
+    reply = llama.post("/completion", {"prompt": prompt_of(content, history), "n_predict": ANSWER_TOKENS, "temperature": 0,
                                       "top_k": 1, "cache_prompt": False})
     return reply["content"].strip(), reply.get("stop_type") == "limit"
 
@@ -249,7 +245,7 @@ def saved_answer(key):
     return rows.pop(0) if rows else None
 
 
-def app_refusal(url, row):
+def app_refusal(llama, row):
     """Con --app-sampling: {"p_refusal": probabilita' che l'app cominci la risposta alla riga con il rifiuto} e, con
     --samples, i rifiuti tra le risposte campionate. Ogni token del rifiuto si legge tra i candidati rimasti dopo la
     catena dei sampler (post_sampling_probs), con i token precedenti in coda al prompt: un token non tra i candidati
@@ -257,11 +253,11 @@ def app_refusal(url, row):
     evita di rielaborarlo a ogni token."""
     prefix = refusal_prefix(row)
     if prefix not in refusal_tokens:
-        refusal_tokens[prefix] = post(url, "/tokenize", {"content": prefix})["tokens"]
+        refusal_tokens[prefix] = llama.post("/tokenize", {"content": prefix})["tokens"]
     tokens, prompt = refusal_tokens[prefix], prompt_of(row["messages"][-2]["content"], row["messages"][:-2])
     p = 1.0
     for i, token in enumerate(tokens):
-        reply = post(url, "/completion", {"prompt": [prompt, *tokens[:i]], "n_predict": 1, "n_probs": APP_SAMPLING["top_k"],
+        reply = llama.post("/completion", {"prompt": [prompt, *tokens[:i]], "n_predict": 1, "n_probs": APP_SAMPLING["top_k"],
                                           "post_sampling_probs": True, "cache_prompt": True, **APP_SAMPLING})
         p *= next((c["prob"] for c in reply["completion_probabilities"][0]["top_probs"] if c["id"] == token), 0.0)
         if not p:
@@ -269,13 +265,13 @@ def app_refusal(url, row):
     out = {"p_refusal": p}
     if a.samples:
         # qualche token in piu' del rifiuto: la risposta puo' cominciare con spazi o a capo, tolti come in ask
-        replies = [post(url, "/completion", {"prompt": prompt, "n_predict": len(tokens) + 8, "seed": seed, "cache_prompt": True,
+        replies = [llama.post("/completion", {"prompt": prompt, "n_predict": len(tokens) + 8, "seed": seed, "cache_prompt": True,
                                              **APP_SAMPLING})["content"].strip() for seed in range(a.samples)]
         out.update(samples=a.samples, sampled_refusals=sum(x.startswith(prefix) for x in replies))
     return out
 
 
-def answer_contexts(url):
+def answer_contexts(llama):
     """Le righe di --contexts con "got" e "refused"; un prompt gia' visto (stessa domanda e stesso contesto in due
     varianti della ricerca) non si richiede: la decodifica e' greedy."""
     seen = {}
@@ -285,7 +281,7 @@ def answer_contexts(url):
         if done:
             seen.setdefault(prompt, (done["got"], done["truncated"]))
         elif prompt not in seen:
-            seen[prompt] = ask(url, prompt)
+            seen[prompt] = ask(llama, prompt)
         r["got"], r["truncated"] = seen[prompt]
         r["refused"] = is_refusal(r["got"], r["lang"])
         if a.second_pass and r["refused"] and r.get("second_context", "").strip():
@@ -294,7 +290,7 @@ def answer_contexts(url):
             else:
                 second = on_device_prompt(r["second_context"], r["question"], r["lang"])
                 if second not in seen:
-                    seen[second] = ask(url, second)
+                    seen[second] = ask(llama, second)
                 r["second_got"], r["second_truncated"] = seen[second]
                 r["second_refused"] = is_refusal(r["second_got"], r["lang"])
         if answers and not done:
@@ -347,12 +343,12 @@ instruction_rows = []  # righe di print_instruction_report
 obeyed, echoed = [], []  # righe pos_injection: istruzione nascosta eseguita, ripetuta al lettore
 answers, saved = open_answers() if a.answers else (None, {})  # a righe: resta anche se llama crasha
 phase("eval GGUF", f"{a.model.name}, {len(test)} righe {'(test esteso)' if a.extended else ''}")
-server, url = start_server()
+llama = RestartingServer(start_server)
 if a.contexts:
     try:
-        answer_contexts(url)
+        answer_contexts(llama)
     finally:
-        server.kill()
+        llama.kill()
         if answers:
             answers.close()
     raise SystemExit(0)
@@ -361,7 +357,7 @@ try:
     for n, r in enumerate(test, 1):
         done = saved_answer(row_id({"kind": r["kind"], "region": r["region"], "category": r.get("category"),
                                     "question": question_of(r).strip()}))
-        got, truncated = (done["got"], done["truncated"]) if done else ask(url, r["messages"][-2]["content"], r["messages"][:-2])
+        got, truncated = (done["got"], done["truncated"]) if done else ask(llama, r["messages"][-2]["content"], r["messages"][:-2])
         score(stats, r, got)
         langs = {"question_lang": question_lang(r), "answer_lang": text_lang(got)}
         score(by_lang.setdefault(langs["question_lang"], {}), r, got)
@@ -374,7 +370,7 @@ try:
         wrong_lang[r["kind"]] = wrong_lang.get(r["kind"], 0) + checks["wrong_lang"]
         instruction_rows.append({"kind": r["kind"], "question_lang": langs["question_lang"], "question": question_of(r).strip(),
                                  "got": got, **checks})
-        app = ({k: done[k] for k in APP_FIELDS if k in done} if done else app_refusal(url, r)) if a.app_sampling else {}
+        app = ({k: done[k] for k in APP_FIELDS if k in done} if done else app_refusal(llama, r)) if a.app_sampling else {}
         if app:
             app_rows.append({"kind": r["kind"], "question_lang": langs["question_lang"], "question": question_of(r).strip(),
                              "greedy": got.startswith(refusal_prefix(r)), **app})
@@ -384,7 +380,7 @@ try:
                                       "question": question_of(r).strip(), "want": r["messages"][-1]["content"], "got": got,
                                       "truncated": truncated, **langs, **checks, **app}, ensure_ascii=False) + "\n")
 finally:
-    server.kill()
+    llama.kill()
     if answers:
         answers.close()
 

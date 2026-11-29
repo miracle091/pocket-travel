@@ -18,6 +18,7 @@ from collections import Counter
 from pathlib import Path
 from unittest import mock
 
+import eval_common
 import eval_retrieval as ev
 
 
@@ -359,8 +360,8 @@ class SearchTest(unittest.TestCase):
     def test_richieste_del_riordino_a_llama_server(self):
         # post_json era importato solo dentro __init__: ogni richiesta del riordino finiva in NameError.
         scorer = object.__new__(ev.RerankScorer)
-        scorer.url = "http://127.0.0.1:1"
-        with mock.patch.object(ev, "post_json", return_value={"tokens": [1]}) as post:
+        scorer.llama = eval_common.RestartingServer(lambda: (None, "http://127.0.0.1:1"))
+        with mock.patch.object(eval_common, "post_json", return_value={"tokens": [1]}) as post:
             self.assertEqual(scorer.post("/tokenize", {"content": "Il contesto"}), {"tokens": [1]})
         post.assert_called_once_with("http://127.0.0.1:1/tokenize", {"content": "Il contesto"}, 300)
 
