@@ -33,6 +33,8 @@ class NavigationRequestTest {
         assertEquals(NavigationRequest("British Museum", NavigationRequestProfile.WALK), parseNavigationRequest("guide me to the British Museum, I'm walking"))
         assertEquals(NavigationRequest("Piazza del Campo", NavigationRequestProfile.CAR), parseNavigationRequest("indicazioni stradali per Piazza del Campo in auto"))
         assertEquals(NavigationRequest("farmacia", null), parseNavigationRequest("portami subito alla farmacia"))
+        // "Da" maiuscolo e' il nome del locale, non la partenza.
+        assertEquals(NavigationRequest("Da Mario", null), parseNavigationRequest("portami Da Mario"))
     }
 
     @Test
@@ -86,6 +88,10 @@ class NavigationRequestTest {
     fun `domande sulla guida non sono richieste di navigazione`() {
         assertNull(parseNavigationRequest("Come arrivare a Roma dall'Italia?"))
         assertNull(parseNavigationRequest("Come si arriva in centro?"))
+        // Dopo il comando c'e' la partenza, non la destinazione: "come arrivo qui da Barcellona" e' una domanda per la guida.
+        assertNull(parseNavigationRequest("Come arrivo da Barcellona?"))
+        assertNull(parseNavigationRequest("come raggiungo Andorra dalla Spagna?"))
+        assertNull(parseNavigationRequest("Come vado dall'aeroporto al centro?"))
         assertNull(parseNavigationRequest("Quali sono i musei da vedere?"))
         assertNull(parseNavigationRequest("How do I get a visa?"))
         assertNull(parseNavigationRequest("Is it safe to walk at night?"))

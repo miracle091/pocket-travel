@@ -28,7 +28,8 @@ fun parseNavigationRequest(text: String): NavigationRequest? {
     val withoutTime = withTime.replace(TRAILING_TIME, "")
     // "Voglio andare in Giappone, serve il visto?": una domanda dopo la virgola, non una destinazione. Senza "?" la
     // virgola puo' stare nell'indirizzo ("Via Roma, 12").
-    val questionAfterDestination = (',' in withoutTime && text.trimEnd().endsWith('?')) || CONDITION.containsMatchIn(withoutTime)
+    val questionAfterDestination = (',' in withoutTime && text.trimEnd().endsWith('?')) || CONDITION.containsMatchIn(withoutTime) ||
+        FROM_PLACE.containsMatchIn(withoutTime)
     // "Percorso consigliato di 3 giorni a Roma?", "Route 66 è bella?": questi trigger sono anche parole comuni, e
     // valgono solo con una preposizione di destinazione dopo ("percorso per", "route to"), anche dopo il modo.
     // "Indicazioni per ottenere il visto", "percorso per 3 giorni": dopo la preposizione non c'e' un luogo.
@@ -88,6 +89,10 @@ private val MODES = listOf(
 // "Come arrivo in centro se parcheggio al P1": una condizione dopo la destinazione fa della frase una domanda per l'assistente.
 // Solo in minuscolo, come i momenti del giorno.
 private val CONDITION = Regex("""\s(?:se|quando|perch[eé]|mentre|if|when|because|while)\s""")
+
+// "Come arrivo da Barcellona?", "come raggiungo Andorra dalla Spagna?": con la partenza nella frase e' una domanda per la guida
+// (sezione "Come arrivare"), e il Navigatore cercherebbe "da Barcellona". Solo in minuscolo: "Da Mario" e' il nome di un locale.
+private val FROM_PLACE = Regex("""(?:^|\s)(?:da|dal|dallo|dalla|dai|dagli|dalle|from)\s|(?:^|\s)dall['’]""")
 
 private val POLITENESS = Regex(",?\\s*\\b(?:per favore|please)\\b", RegexOption.IGNORE_CASE)
 
