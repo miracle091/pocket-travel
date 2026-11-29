@@ -46,7 +46,15 @@ class FileLlmModelManager @Inject constructor(
     // Un download alla volta per file: dopo "Annulla" e "Scarica" il worker vecchio puo' ancora essere nella lettura
     // di rete mentre il nuovo apre lo stesso .part; il nuovo aspetta che il vecchio finisca.
     private val downloadLocks = ConcurrentHashMap<String, Mutex>()
-    override fun modelFile(definition: LlmModelDefinition): File = File(modelsDir, definition.fileName)
+    // Il file installato: quello del catalogo o, finche' manca, quello della versione prima (previousFileName), che
+    // resta in uso e risulta da aggiornare perche' il suo sha256 non e' quello pubblicato.
+    override fun modelFile(definition: LlmModelDefinition): File =
+        currentFile(definition).takeIf { it.exists() } ?: previousFile(definition)?.takeIf { it.exists() } ?: currentFile(definition)
+    private fun currentFile(definition: LlmModelDefinition): File = File(modelsDir, definition.fileName)
+    private fun previousFile(definition: LlmModelDefinition): File? = definition.previousFileName?.let { File(modelsDir, it) }
+    private fun deletePreviousFile(definition: LlmModelDefinition) {
+        previousFile(definition)?.let { it.delete(); File(modelsDir, "${it.name}.sha256").delete() }
+    }
     private fun partFile(definition: LlmModelDefinition): File = File(modelsDir, "${definition.fileName}.part")
 
     // sha256 atteso quando il .part e' stato iniziato: se il file viene ricaricato con lo stesso nome (impronta nuova in
@@ -58,7 +66,7 @@ class FileLlmModelManager @Inject constructor(
 
     // sha256 verificato al momento dell'installazione: isDownloaded guarda solo l'esistenza del file, e
     // senza questo non si saprebbe se il modello su disco e' la versione pubblicata oggi (vedi installedSha256).
-    private fun shaFile(definition: LlmModelDefinition): File = File(modelsDir, "${definition.fileName}.sha256")
+    private fun shaFile(definition: LlmModelDefinition): File = File(modelsDir, "${modelFile(definition).name}.sha256")
 
     override fun isDownloaded(definition: LlmModelDefinition): Boolean = modelFile(definition).exists()
 
@@ -144,9 +152,10 @@ class FileLlmModelManager @Inject constructor(
             withContext(ioDispatcher) {
                 // Prima del nuovo file: uno sha vecchio accanto a un modello nuovo farebbe credere installata la versione sbagliata.
                 shaFile(definition).delete()
-                check(verified.renameTo(modelFile(definition))) { "Impossibile installare il modello" }
+                check(verified.renameTo(currentFile(definition))) { "Impossibile installare il modello" }
                 shaFile(definition).writeText(sha256)
                 partShaFile(definition).delete()
+                deletePreviousFile(definition)
             }
             onInstalled()
             if (replaces != null && replaces.id != definition.id) deleteWithoutLock(replaces)
@@ -326,6 +335,7 @@ class FileLlmModelManager @Inject constructor(
     private fun deleteFiles(definition: LlmModelDefinition, keepMmprojOf: LlmModelDefinition?): Boolean =
         modelFile(definition).delete().also {
             shaFile(definition).delete()
+            deletePreviousFile(definition)
             definition.mmproj?.let { mmproj ->
                 val shared = LlmModelCatalog.ALL.any {
                     it.id != definition.id && it.mmproj?.fileName == mmproj.fileName && (isDownloaded(it) || it.id == keepMmprojOf?.id)
@@ -352,7 +362,7 @@ class FileLlmModelManager @Inject constructor(
      */
     override fun deleteOrphanedFiles(selected: LlmModelDefinition) {
         // Gli mmproj restano su disco anche se il modello e' un altro: costano centinaia di MB da riscaricare.
-        val keep = LlmModelCatalog.ALL.flatMap { listOf(it.fileName, "${it.fileName}.sha256") }.toSet() +
+        val keep = LlmModelCatalog.ALL.flatMap { listOfNotNull(it.fileName, it.previousFileName) }.flatMap { listOf(it, "$it.sha256") }.toSet() +
             LlmModelCatalog.ALL.mapNotNull { it.mmproj }.flatMap { listOf(it.fileName, "${it.fileName}.sha256") } +
             partFile(selected).name + partShaFile(selected).name + partMapFile(selected).name +
             listOfNotNull(selected.mmproj).flatMap { listOf("${it.fileName}.part", "${it.fileName}.part.sha256", "${it.fileName}.part.map") }

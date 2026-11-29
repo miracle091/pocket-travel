@@ -14,8 +14,12 @@ class ModelHistoryTest {
         LlmModelDefinition("m", "M", "https://example.test/m.gguf", "m.gguf", "00", 1L, RamTier.MINIMO, historyInContext = historyInContext)
 
     @Test
-    fun `nessun modello del catalogo ha la cronologia nel contesto`() {
-        assertTrue(LlmModelCatalog.ALL.none { it.historyInContext })
+    fun `nel catalogo solo i modelli addestrati hanno la cronologia nel contesto`() {
+        assertEquals(
+            LlmModelCatalog.ALL.filter { it.origin == ModelOrigin.ADDESTRATO }.map { it.id },
+            LlmModelCatalog.ALL.filter { it.historyInContext }.map { it.id },
+        )
+        assertTrue(LlmModelCatalog.ALL.any { it.historyInContext })
     }
 
     @Test

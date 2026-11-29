@@ -158,7 +158,7 @@ class AiSettingsStore(
     }
 
     private fun downloadedModelId(): String? =
-        LlmModelCatalog.ALL.firstOrNull { File(modelsDir, it.fileName).exists() }?.id
+        LlmModelCatalog.ALL.firstOrNull { model -> listOfNotNull(model.fileName, model.previousFileName).any { File(modelsDir, it).exists() } }?.id
 
     // Scegliere un modello chiude l'eventuale scelta in attesa del suo download.
     fun setSelectedModelId(modelId: String) = prefs.edit {

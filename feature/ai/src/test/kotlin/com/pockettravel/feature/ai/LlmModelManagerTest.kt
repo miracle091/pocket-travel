@@ -368,6 +368,41 @@ class LlmModelManagerTest {
     }
 
     @Test
+    fun `il file col nome della versione prima resta il modello installato, da aggiornare`() = runBlocking {
+        val model = LlmModelCatalog.ALL.first { it.previousFileName != null }
+        val previousName = requireNotNull(model.previousFileName)
+        val previous = File(modelsDir, previousName).apply { writeText("modello v11") }
+        File(modelsDir, "$previousName.sha256").writeText("a".repeat(64))
+
+        modelManager.deleteOrphanedFiles(model)
+
+        assertTrue(previous.exists())
+        assertTrue(modelManager.isDownloaded(model))
+        assertEquals(previous, modelManager.modelFile(model))
+        val installed = requireNotNull(modelManager.installedSha256(model))
+        assertTrue(isAiModelUpdateAvailable(installed, AiModelManifestEntry(model.id, model.fileName, requireNotNull(model.sha256), model.sizeBytes)))
+    }
+
+    @Test
+    fun `il download della versione nuova elimina il file col nome di prima`() = runBlocking {
+        val content = "modello v12"
+        server.enqueue(MockResponse().setResponseCode(200).setBody(content))
+        val definition = testDefinition.copy(
+            url = server.url("/model").toString(), sha256 = sha256Hex(content.toByteArray()), previousFileName = "test-model-v11.gguf",
+        )
+        val previous = File(modelsDir, "test-model-v11.gguf").apply { writeText("modello v11") }
+        val previousSha = File(modelsDir, "test-model-v11.gguf.sha256").apply { writeText("a".repeat(64)) }
+
+        modelManager.download(definition) { _, _ -> }
+
+        assertFalse(previous.exists())
+        assertFalse(previousSha.exists())
+        assertEquals(File(modelsDir, definition.fileName), modelManager.modelFile(definition))
+        assertEquals(content, modelManager.modelFile(definition).readText())
+        assertEquals(definition.sha256, modelManager.installedSha256(definition))
+    }
+
+    @Test
     fun `delete elimina anche lo sha256 salvato`() = runBlocking {
         val content = "modello"
         server.enqueue(MockResponse().setResponseCode(200).setBody(content))
