@@ -17,7 +17,7 @@
   </p>
   <p>
     <img src="docs/images/guide.png" width="200" alt="Guida di San Marino con i filtri per argomento, il meteo vicino a te, i numeri di emergenza e l'ambasciata del proprio paese più vicina" />
-    <img src="docs/images/map.png" width="200" alt="Mappa offline di San Marino con i punti di interesse e il pulsante dei filtri" />
+    <img src="docs/images/map.png" width="200" alt="Mappa offline di San Marino con i punti di interesse e il pulsante dei filtri con il numero delle categorie nascoste" />
     <img src="docs/images/route.png" width="200" alt="Navigatore con il percorso a piedi fino al Palazzo Pubblico di San Marino: la stella dei preferiti, Aggiungi tappa, i modi fino ai mezzi pubblici, tempo, distanza, Altri percorsi e il pulsante per partire" />
   </p>
 </div>
@@ -132,7 +132,7 @@ Per OpenRouter c'è anche `inclusionai/ling-3.2-flash:free` (**Più leggero**), 
 <div align="center">
   <img src="docs/images/regions.png" width="200" alt="Nazioni scaricate e le altre divise per continente, con la ricerca in cima e il pulsante per la mappa delle nazioni" />
   <img src="docs/images/guide.png" width="200" alt="Guida di San Marino con i filtri per argomento, il meteo vicino a te, i numeri di emergenza e l'ambasciata del proprio paese più vicina" />
-  <img src="docs/images/map.png" width="200" alt="Mappa offline di San Marino con i punti di interesse e il pulsante dei filtri" />
+  <img src="docs/images/map.png" width="200" alt="Mappa offline di San Marino con i punti di interesse e il pulsante dei filtri con il numero delle categorie nascoste" />
   <img src="docs/images/route.png" width="200" alt="Navigatore con il percorso a piedi fino al Palazzo Pubblico di San Marino: la stella dei preferiti, Aggiungi tappa, i modi fino ai mezzi pubblici, tempo, distanza, Altri percorsi e il pulsante per partire" />
 </div>
 

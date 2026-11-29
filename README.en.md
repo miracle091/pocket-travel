@@ -17,7 +17,7 @@
   </p>
   <p>
     <img src="docs/images/guide.png" width="200" alt="San Marino guide with the topic filters, the weather, emergency numbers and the embassy of the user's country" />
-    <img src="docs/images/map.png" width="200" alt="Offline map of San Marino with points of interest and the filters button" />
+    <img src="docs/images/map.png" width="200" alt="Offline map of San Marino with points of interest and the filters button with the number of hidden categories" />
     <img src="docs/images/route.png" width="200" alt="Navigator with a walking route to a café in San Marino: time, distance and the start button" />
   </p>
   <p><sub>The screenshots show the app in Italian; the whole app is also available in English.</sub></p>
@@ -127,7 +127,7 @@ Gemini also offers `gemini-3.5-flash-lite` (**Lighter**). When a model's daily q
 <div align="center">
   <img src="docs/images/regions.png" width="200" alt="Downloaded countries and the others divided by continent, with search at the top and the button for the country map" />
   <img src="docs/images/guide.png" width="200" alt="San Marino guide with the topic filters, the weather, emergency numbers and the embassy of the user's country" />
-  <img src="docs/images/map.png" width="200" alt="Offline map of San Marino with points of interest and the filters button" />
+  <img src="docs/images/map.png" width="200" alt="Offline map of San Marino with points of interest and the filters button with the number of hidden categories" />
   <img src="docs/images/route.png" width="200" alt="Navigator with a walking route to a café in San Marino: time, distance and the start button" />
 </div>
 
