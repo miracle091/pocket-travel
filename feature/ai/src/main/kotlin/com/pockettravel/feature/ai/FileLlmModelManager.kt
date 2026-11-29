@@ -46,6 +46,7 @@ class FileLlmModelManager @Inject constructor(
     // Un download alla volta per file: dopo "Annulla" e "Scarica" il worker vecchio puo' ancora essere nella lettura
     // di rete mentre il nuovo apre lo stesso .part; il nuovo aspetta che il vecchio finisca.
     private val downloadLocks = ConcurrentHashMap<String, Mutex>()
+
     // Il file installato: quello del catalogo o, finche' manca, quello della versione prima (previousFileName), che
     // resta in uso e risulta da aggiornare perche' il suo sha256 non e' quello pubblicato.
     override fun modelFile(definition: LlmModelDefinition): File =
