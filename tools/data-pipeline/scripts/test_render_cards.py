@@ -101,12 +101,18 @@ class Results(unittest.TestCase):
         self.assertIn("| `m-Q4_K_M.gguf` | outdated | Q4_K_M | 900 MiB | 3,500 MiB | 8 GB or more | "
                       "66.7% | 100% |", table)
         self.assertIn("`m-Q4_K_M.gguf` is the previous version", render_cards.outdated_note(model))
+        model["outdated_files"].insert(0, dict(model["outdated_files"][0], file="m-v2.gguf", kept_for="2.0"))
+        self.assertIn("(`m-v2.gguf` for Pocket Travel 2.0; `m-Q4_K_M.gguf` for Pocket Travel 1.0)",
+                      render_cards.outdated_note(model))
         del model["outdated_files"]
         self.assertEqual(render_cards.outdated_note(model), "")
 
     def test_quant_reason_measured_and_range(self):
         def model(q4, q5, mib):
-            return {"file_mib": mib, "outdated_files": [{"file_mib": 100}], "quant_kl": {"Q4_K_M": q4, "Q5_K_M": q5}}
+            # Il Q4_K_M dopo un file superato Q5_K_M: la crescita si misura sul Q4_K_M.
+            return {"file_mib": mib, "outdated_files": [{"file_mib": 999, "quantization": "Q5_K_M"},
+                                                       {"file_mib": 100, "quantization": "Q4_K_M with importance matrix"}],
+                    "quant_kl": {"Q4_K_M": q4, "Q5_K_M": q5}}
         data = {"models": [model(0.04, 0.01, 105), model(0.05, 0.02, 107), {"file_mib": 300}]}
         measured = render_cards.quant_reason(data["models"][0], data)
         self.assertIn("drops from 0.040 to\n0.010 (75% less), for a file 5% larger", measured)

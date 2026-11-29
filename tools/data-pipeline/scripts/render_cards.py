@@ -115,11 +115,16 @@ def outdated_note(model):
     files = model.get("outdated_files", [])
     if not files:
         return ""
-    names = ", ".join(f"`{f['file']}`" for f in files)
-    return (f"> **Outdated file, for tests only.** {names} is the previous version of this model, trained on an older\n"
-            f"> dataset: it wrongly refuses more of the questions it could answer (see the table) and will not be updated.\n"
-            f"> It stays in the repository only because Pocket Travel {files[0]['kept_for']} download it, and to compare\n"
-            f"> the two versions. For anything else use `{model['file']}`.")
+    if len(files) == 1:
+        return (f"> **Outdated file, for tests only.** `{files[0]['file']}` is the previous version of this model, trained on an older\n"
+                f"> dataset: it wrongly refuses more of the questions it could answer (see the table) and will not be updated.\n"
+                f"> It stays in the repository only because Pocket Travel {files[0]['kept_for']} download it, and to compare\n"
+                f"> the two versions. For anything else use `{model['file']}`.")
+    kept = "; ".join(f"`{f['file']}` for Pocket Travel {f['kept_for']}" for f in files)
+    return (f"> **Outdated files, for tests only.** The previous versions of this model, trained on older datasets, will not\n"
+            f"> be updated. They stay in the repository only for the app versions that download them ({kept}),\n"
+            f"> and to compare the versions; their results in the table come from the evaluation of their time, with a few\n"
+            f"> questions that have since been replaced. For anything else use `{model['file']}`.")
 
 
 def quant_reason(model, data):
@@ -130,12 +135,13 @@ def quant_reason(model, data):
         return round((1 - q5 / q4) * 100)
 
     def growth(m):
-        return round((m["file_mib"] / m["outdated_files"][0]["file_mib"] - 1) * 100)
+        q4 = next(f for f in m["outdated_files"] if f["quantization"].startswith("Q4_K_M"))
+        return round((m["file_mib"] / q4["file_mib"] - 1) * 100)
 
-    head = "**Why Q5_K_M.** The previous Pocket Travel models were Q4_K_M."
+    head = "**Why Q5_K_M.** The Pocket Travel models up to the v10 dataset were Q4_K_M."
     if "quant_kl" in model:
         kl = model["quant_kl"]
-        return (f"{head} Measured on the same weights (those of the previous version), this Q5_K_M stays closer to the\n"
+        return (f"{head} Measured on the same weights (those of the v11 dataset), this Q5_K_M stays closer to the\n"
                 f"unquantized 16-bit model: the mean KL divergence on held-out guide text drops from {kl['Q4_K_M']:.3f} to\n"
                 f"{kl['Q5_K_M']:.3f} ({drop(model)}% less), for a file {growth(model)}% larger, and the evaluation results are not\n"
                 f"worse. The gap in refusal rates between the two files in the table comes from the newer dataset.")
