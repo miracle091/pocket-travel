@@ -60,6 +60,7 @@ import com.pockettravel.core.ui.NetworkBlockSettingsButton
 import com.pockettravel.core.ui.PocketTravelLoadingIndicator
 import com.pockettravel.core.ui.Spacing
 import com.pockettravel.core.ui.isNetworkBlockMessage
+import com.pockettravel.feature.ai.LlmModelCatalog
 import com.pockettravel.core.ui.R as UiR
 
 internal const val PERCENT = 100
@@ -195,6 +196,10 @@ internal fun GuidesSection(guides: GuidesUpdate, syncing: Boolean, onUpdate: () 
     }
 }
 
+/** Il nome del modello nel catalogo; il nome del file per un modello che il catalogo di questa app non ha. */
+internal val AiModelManifestEntry.title: String
+    get() = LlmModelCatalog.ALL.firstOrNull { it.id == modelId }?.displayName ?: modelVersion
+
 @Composable
 internal fun ModelSection(model: AiModelManifestEntry, downloading: Boolean, progress: Float?, onDownload: () -> Unit) {
     val context = LocalContext.current
@@ -216,7 +221,7 @@ internal fun ModelSection(model: AiModelManifestEntry, downloading: Boolean, pro
                     FilledTonalButton(onClick = onDownload, enabled = !downloading) { Text(stringResource(R.string.updates_model_download)) }
                 },
                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                content = { Text(model.modelVersion) },
+                content = { Text(model.title) },
             )
             if (downloading) {
                 DownloadProgressIndicator(

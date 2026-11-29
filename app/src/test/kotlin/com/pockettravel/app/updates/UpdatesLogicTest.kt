@@ -5,6 +5,7 @@ import com.pockettravel.app.regions.PackageUiState
 import com.pockettravel.app.regions.RegionStatus
 import com.pockettravel.app.regions.RegionUiItem
 import com.pockettravel.core.data.PackageKind
+import com.pockettravel.core.sync.AiModelManifestEntry
 import com.pockettravel.core.sync.AppUpdateFailure
 import com.pockettravel.core.sync.AppUpdateState
 import com.pockettravel.core.sync.AppVersionEntry
@@ -25,6 +26,16 @@ class UpdatesLogicTest {
         item("spagna", RegionStatus.INSTALLED, bytes = 500L shl 20),
         item("grecia", RegionStatus.NOT_INSTALLED, bytes = 300L shl 20),
     )
+
+    @Test
+    fun `la riga del modello mostra il nome del catalogo, o il file se il catalogo non ha il modello`() {
+        val sha = "a".repeat(64)
+        assertEquals(
+            "Pocket Travel 0.8B (Qwen3.5)",
+            AiModelManifestEntry("pt-qwen3.5-0.8b", "qwen3.5-0.8b-travel-it-v12-Q5_K_M.gguf", sha, 1L).title,
+        )
+        assertEquals("nuovo.gguf", AiModelManifestEntry("modello-nuovo", "nuovo.gguf", sha, 1L).title)
+    }
 
     @Test
     fun `le nazioni da aggiornare sono solo quelle installate con pacchetti cambiati`() {
