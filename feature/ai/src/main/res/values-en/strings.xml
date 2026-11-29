@@ -317,6 +317,8 @@
     <string name="ai_history_search_clear">Clear the search</string>
     <string name="ai_history_search_empty_title">No results</string>
     <string name="ai_history_search_empty_body">No conversation contains these words</string>
+    <string name="ai_history_search_failed_title">Search failed</string>
+    <string name="ai_history_search_failed_body">Try searching again</string>
     <string name="ai_history_found_in_answer">In the answer</string>
     <string name="ai_history_found_in_title">In the title</string>
     <string name="ai_history_found_in_question">In the question</string>

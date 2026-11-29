@@ -227,7 +227,7 @@ private fun ConversationHistory(history: HistoryUiState.Unlocked, actions: Histo
     Column(modifier = Modifier.fillMaxSize()) {
         SearchField(history.query, actions.onSearch)
         val results = history.results
-        if (results == null) ConversationList(history.conversations, actions) else SearchResults(results, actions)
+        if (results == null) ConversationList(history.conversations, actions) else SearchResults(results, history.searchFailed, actions)
     }
 }
 
@@ -252,7 +252,16 @@ private fun SearchField(initial: String, onSearch: (String) -> Unit) {
 }
 
 @Composable
-private fun SearchResults(results: List<ConversationSearchResult>, actions: HistoryActions) {
+private fun SearchResults(results: List<ConversationSearchResult>, searchFailed: Boolean, actions: HistoryActions) {
+    if (searchFailed) {
+        EmptyState(
+            icon = AppIcons.Search,
+            title = stringResource(R.string.ai_history_search_failed_title),
+            subtitle = stringResource(R.string.ai_history_search_failed_body),
+            modifier = Modifier.fillMaxSize(),
+        )
+        return
+    }
     if (results.isEmpty()) {
         EmptyState(
             icon = AppIcons.Search,

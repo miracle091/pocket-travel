@@ -324,6 +324,8 @@
     <string name="ai_history_search_clear">Svuota la ricerca</string>
     <string name="ai_history_search_empty_title">Nessun risultato</string>
     <string name="ai_history_search_empty_body">Nessuna conversazione contiene queste parole</string>
+    <string name="ai_history_search_failed_title">Ricerca non riuscita</string>
+    <string name="ai_history_search_failed_body">Riprova a cercare</string>
     <string name="ai_history_found_in_answer">Nella risposta</string>
     <string name="ai_history_found_in_title">Nel titolo</string>
     <string name="ai_history_found_in_question">Nella domanda</string>

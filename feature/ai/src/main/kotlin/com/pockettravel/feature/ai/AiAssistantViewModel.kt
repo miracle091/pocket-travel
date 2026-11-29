@@ -184,11 +184,15 @@ sealed interface HistoryUiState {
     /** Biometria cambiata o dati rovinati: le conversazioni salvate non si leggono piu', resta la cancellazione. */
     data object Invalidated : HistoryUiState
 
-    /** [query] e' il testo cercato; [results] i risultati (null con la ricerca vuota), solo in memoria. */
+    /**
+     * [query] e' il testo cercato; [results] i risultati (null con la ricerca vuota), solo in memoria; [searchFailed]
+     * se l'ultima ricerca non e' riuscita (e' diverso da nessun risultato).
+     */
     data class Unlocked(
         val conversations: List<SavedConversation>,
         val query: String = "",
         val results: List<ConversationSearchResult>? = null,
+        val searchFailed: Boolean = false,
     ) : HistoryUiState
 }
 
@@ -863,11 +867,15 @@ class AiAssistantViewModel @Inject constructor(
         val reader = historyReader ?: return
         val session = historySession
         searchJob?.cancel()
-        updateUnlocked(session) { it.copy(query = query, results = if (query.isBlank()) null else it.results) }
+        updateUnlocked(session) { it.copy(query = query, results = if (query.isBlank()) null else it.results, searchFailed = false) }
         if (query.isBlank()) return
         searchJob = viewModelScope.launch {
-            val results = conversationRepository.searchOrNull(reader, query)
-            updateUnlocked(session) { if (it.query == query) it.copy(results = results) else it }
+            var failed = false
+            val results = conversationRepository.searchOrNull(reader, query) {
+                logSearchFailure(it)
+                failed = true
+            }
+            updateUnlocked(session) { if (it.query == query) it.withSearch(results, failed) else it }
         }
     }
 

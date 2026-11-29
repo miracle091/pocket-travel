@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import java.io.IOException
@@ -54,6 +55,18 @@ class HistorySearchTest {
         assertEquals(emptyList<Any>(), results)
         // Il ripristino delle tracce di coroutines può copiare l'eccezione: si confronta il tipo.
         assertEquals(listOf(IOException::class.java), seen.map { it.javaClass })
+    }
+
+    @Test
+    fun `lo stato distingue la ricerca fallita da nessun risultato e la segnalazione sparisce alla ricerca riuscita`() {
+        val unlocked = HistoryUiState.Unlocked(emptyList(), query = "treno")
+
+        val failed = unlocked.withSearch(emptyList(), failed = true)
+        val noResults = failed.withSearch(emptyList(), failed = false)
+
+        assertTrue(failed.searchFailed)
+        assertFalse(noResults.searchFailed)
+        assertEquals(emptyList<Any>(), noResults.results)
     }
 
     @Test
