@@ -20,8 +20,8 @@ android {
 
     defaultConfig {
         applicationId = "com.pockettravel.app"
-        versionCode = 15
-        versionName = "0.14.0"
+        versionCode = 16
+        versionName = "0.15.0"
     }
 
     // Le credenziali arrivano da variabili d'ambiente (secrets del workflow CI, mai committate):
