@@ -14,7 +14,8 @@ sull'indice o con un indice ritoccato.
 
 1. Sceglie dall'indice di Geofabrik (index-v1.json) gli estratti "foglia" il cui poligono tocca il bbox (e il
    confine di --border, se c'e'), scartando quelli composti (alps, dach, britain-and-ireland...), coperti per lo
-   piu' da estratti piu' piccoli.
+   piu' da estratti piu' piccoli. Vale come foglia anche un genitore che i figli coprono solo in minima parte
+   (northwestern-fed-district, con il solo kaliningrad).
    Le nazioni che nessuna foglia contiene hanno l'estratto in ESTRATTI_DELLE_NAZIONI (Saint-Pierre e Miquelon
    da openstreetmap.fr).
 2. Scarica ogni estratto (DOWNLOADS_IN_PARALLELO alla volta) e lo riduce con "osmium tags-filter" ai soli
@@ -108,6 +109,10 @@ RUMORE = {"memorial": {"stolperstein", "plaque", "blue_plaque", "ghost_bike", "b
           "historic": {"boundary_stone", "milestone"}}
 # Promossi solo con wikidata: il Patio de los Arrayanes dell'Alhambra, le torri e i ponti famosi dentro un sito.
 DEL_PATRIMONIO_CON_WIKIDATA = {"leisure": {"garden"}, "man_made": {"tower", "bridge"}}
+# Sotto questa copertura da parte degli estratti piu' piccoli (copertura) un genitore vale come una foglia
+# (scegli_estratti). Indice del 2026-11-30, senza gli estratti di primo livello: northwestern-fed-district 0,03, poi
+# australia 0,39, dove il resto del poligono e' quasi tutto mare.
+COPERTURA_MINIMA_DEI_FIGLI = 0.15
 # Paesi che un estratto contiene ma l'indice non elenca: gcc-states ha anche l'Arabia Saudita, quello
 # dell'Irlanda l'Irlanda del Nord, quello della Malesia Singapore e Brunei.
 PAESI_MANCANTI = {"gcc-states": {"SA"}, "ireland-and-northern-ireland": {"GB"},
@@ -347,7 +352,8 @@ def paesi_estratto(props_by_id, cid):
 
 
 def scegli_estratti(index, bbox, iso=None, confine=None):
-    """[(id, url pbf)] degli estratti foglia che toccano il bbox, senza quelli composti. Con confine (Confine di
+    """[(id, url pbf)] degli estratti foglia (e dei genitori sotto COPERTURA_MINIMA_DEI_FIGLI) che toccano il bbox,
+    senza quelli composti. Con confine (Confine di
     --border) solo quelli che toccano anche il confine: i POI fuori si scarterebbero comunque. Con iso (codice alpha-2
     della nazione della regione) e almeno un estratto di quella nazione tra i candidati, solo quelli: il bbox
     di Norvegia o Arabia Saudita contiene paesi interi (Svezia, Finlandia, Egitto, Iran...) che sarebbero
@@ -363,6 +369,12 @@ def scegli_estratti(index, bbox, iso=None, confine=None):
     leaves = [(f["properties"]["id"], f["properties"]["urls"]["pbf"], anelli(f["geometry"]))
               for f in features if f["properties"]["id"] not in parents]
     leaves = [(*c, rettangolo(c[2])) for c in leaves]
+    # Un genitore che i figli coprono solo in minima parte vale come una foglia: northwestern-fed-district ha come unico
+    # figlio kaliningrad, e senza si perderebbe tutto il resto del distretto. Mai quelli di primo livello (i continenti).
+    poco_coperti = [(f["properties"]["id"], f["properties"]["urls"]["pbf"], anelli(f["geometry"]))
+                    for f in features if f["properties"]["id"] in parents and f["properties"].get("parent")]
+    poco_coperti = [(*c, rettangolo(c[2])) for c in poco_coperti]
+    leaves += [c for c in poco_coperti if copertura(c, leaves) < COPERTURA_MINIMA_DEI_FIGLI]
     # Composto = coperto per meta' o piu' da estratti piu' piccoli di tutto l'indice, non solo da quelli
     # che toccano il bbox: il bbox del Belgio tocca il mare di britain-and-ireland ma nessuna contea
     # inglese (si scaricherebbe tutta la Gran Bretagna; us per le Bahamas). Un'enclave non basta: il Marocco

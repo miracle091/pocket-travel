@@ -145,6 +145,29 @@ class ScegliEstrattiTest(unittest.TestCase):
 
         self.assertEqual(sorted(chosen), ["enclave", "paese"])
 
+    def test_un_figlio_piccolo_non_esclude_il_genitore(self):
+        # Come northwestern-fed-district, che ha come unico figlio kaliningrad (0,4% della superficie).
+        index = {"features": [
+            quadrato("russia", 0, 0, 40, 20),
+            quadrato("nord-ovest", 0, 0, 20, 20, "russia"),
+            quadrato("kaliningrad", 0, 0, 2, 2, "nord-ovest"),
+            quadrato("centro", 20, 0, 40, 20, "russia"),
+        ]}
+
+        chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (10, 5, 25, 15))]
+
+        self.assertEqual(sorted(chosen), ["centro", "nord-ovest"])
+
+    def test_genitore_coperto_in_parte_dai_figli_resta_escluso(self):
+        # Come australia (39%): il resto del poligono e' quasi tutto mare.
+        index = {"features": [
+            quadrato("oceania", 0, 0, 40, 40),
+            quadrato("nazione", 0, 0, 20, 20, "oceania"),
+            quadrato("paese", 0, 0, 10, 10, "nazione"),
+        ]}
+
+        self.assertEqual([c for c, _ in geofabrik_pois.scegli_estratti(index, (5, 5, 15, 15))], ["paese"])
+
     def test_senza_foglie_il_composto_piu_piccolo(self):
         # Come Sint Maarten: solo central-america (che ha figli altrove) e north-america lo coprono.
         index = {"features": [
