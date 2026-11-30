@@ -584,8 +584,8 @@ private fun distanceSection(from: String, to: String, a: CityCoordinates, b: Cit
         body = cityDistanceContext(from, to, straight[0].toDouble(), car, language),
         category = GuideCategory.TRASPORTI,
         citation = when {
-            car != null && en -> "Source: route calculated on the phone with BRouter, © OpenStreetMap contributors"
-            car != null -> "Fonte: percorso calcolato sul telefono con BRouter, © contributori di OpenStreetMap"
+            car != null && en -> "Source: route calculated on the device with BRouter, © OpenStreetMap contributors"
+            car != null -> "Fonte: percorso calcolato sul dispositivo con BRouter, © contributori di OpenStreetMap"
             en -> "Source: coordinates of the cities from Wikidata (straight-line distance)"
             else -> "Fonte: coordinate delle città da Wikidata (distanza in linea d'aria)"
         },

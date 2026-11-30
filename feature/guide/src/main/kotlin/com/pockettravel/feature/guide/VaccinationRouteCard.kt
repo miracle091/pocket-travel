@@ -82,7 +82,7 @@ internal fun RouteCard(state: VaccinationUiState, actions: VaccinationActions, o
             }
             HorizontalDivider(modifier = Modifier.padding(vertical = Spacing.s))
 
-            // Paesi visitati prima: chiuso di default, e il numero scelto si legge anche da chiuso.
+            // Paesi visitati in precedenza: chiuso di default, e il numero scelto si legge anche da chiuso.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

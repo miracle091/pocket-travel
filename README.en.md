@@ -96,7 +96,7 @@ The six models trained on the guides are also in the [Pocket Travel collection](
 
 ### ☁️ Online (with a personal API key)
 
-The assistant uses an AI service with the user's own API key, which stays encrypted on the device. The question goes to the service with the most relevant texts from the downloaded guides, and the answer cites the section used. The personal note, the location, the departure country and the nationality are sent only with **Send personal data to the service** on (off at first). With models that read images, a photo from the gallery or the camera can go with the question, to read signs, menus and tickets: it is sent only with **Send photos to the service** on for that service, or after **Send** in the notice at the first photo, and the app removes location, date and the other photo details first. Usage is billed to the user's account with the service. In the app, choose the service, paste the key and tap **Save key**; **Create the key on …** opens the right page.
+The assistant uses an AI service with the user's own API key, saved encrypted on the device and sent only to that service. The question goes to the service with the most relevant texts from the downloaded guides, and the answer cites the section used. The personal note, the location, the departure country and the nationality are sent only with **Send personal data to the service** on (off at first). With models that read images, a photo from the gallery or the camera can go with the question, to read signs, menus and tickets: it is sent only with **Send photos to the service** on for that service, or after **Send** in the notice at the first photo, and the app removes location, date and the other photo details first. Usage is billed to the user's account with the service. In the app, choose the service, paste the key and tap **Save key**; **Create the key on …** opens the right page.
 
 The models offered for each service, with the estimated cost of 100 questions, come from a signed list that the app downloads when the assistant opens with the Online engine: the list changes without updating the app. With the saved key the app hides the models the account cannot use. Current models:
 
@@ -137,7 +137,7 @@ Gemini also offers `gemini-3.5-flash-lite` (**Lighter**). When a model's daily q
 <div align="center">
   <br/>
   <img src="docs/images/filters.png" width="260" alt="Map filters divided into groups, each with its own switches" />
-  <img src="docs/images/navigator.png" width="260" alt="Navigator without a destination: the current location and nearby points of interest, with the Where to? search" />
+  <img src="docs/images/navigator.png" width="260" alt="Navigator without a destination: the current location and nearby points of interest, with the “Search for a destination” search" />
   <br/>
   <sub>Map filters and the Navigator without a destination</sub>
   <br/><br/>

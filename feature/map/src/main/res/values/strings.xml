@@ -175,7 +175,7 @@
     <string name="navigation_wheelchair_notice">Escludendo le scale, i percorsi possono risultare incompleti</string>
     <string name="navigation_allow_steps">Consenti alcuni gradini</string>
     <string name="navigation_failed">Impossibile calcolare il percorso</string>
-    <string name="navigation_merge_failed">Il percorso attraversa più regioni, ma le loro reti stradali non si sono potute unire. Libera spazio sul dispositivo e riprova</string>
+    <string name="navigation_merge_failed">Il percorso attraversa più regioni, ma non è stato possibile unire le loro reti stradali. Libera spazio sul dispositivo e riprova</string>
     <string name="navigation_retry">Riprova</string>
     <string name="navigation_meters">%1$d m</string>
     <string name="navigation_kilometers">%1$s km</string>
@@ -234,7 +234,7 @@
         <item quantity="other">%1$s chilometri</item>
     </plurals>
     <string name="navigation_voice">Guida vocale</string>
-    <string name="navigation_voice_unavailable">Guida vocale non disponibile: sul telefono manca una voce installata nella lingua dell\'app. Si aggiunge nelle impostazioni della sintesi vocale.</string>
+    <string name="navigation_voice_unavailable">Guida vocale non disponibile: sul dispositivo manca una voce nella lingua dell\'app. Aggiungi una voce nelle impostazioni della sintesi vocale</string>
     <string name="transit_title">Prossime partenze</string>
     <string name="transit_loading">Caricamento degli orari…</string>
     <string name="transit_no_stops">Nessun orario per questa fermata: le reti scaricate non la coprono</string>
@@ -280,7 +280,7 @@
     <string name="transit_realtime_updated">In tempo reale, aggiornato alle %1$s</string>
     <string name="transit_realtime_loading">Aggiornamento dei ritardi…</string>
     <string name="transit_realtime_failed">Ritardi non aggiornati: il servizio dell\'ente non risponde</string>
-    <string name="transit_realtime_offline">Ritardi non disponibili: senza rete</string>
+    <string name="transit_realtime_offline">Ritardi non disponibili: nessuna connessione</string>
     <string name="transit_realtime_data_saver">Ritardi non aggiornati: il risparmio dati può limitare la rete dell\'app</string>
     <string name="transit_realtime_data_saver_settings">Apri le impostazioni del risparmio dati</string>
     <string name="transit_realtime_battery_saver">Ritardi non aggiornati: il risparmio energetico può limitare la rete</string>
@@ -324,14 +324,14 @@
     <string name="transit_mode_other">Altro mezzo</string>
     <!-- Fermate vicine: elenco sulla mappa, stella nel tabellone, filtro per linea nel tabellone. -->
     <string name="nearby_title">Fermate vicine</string>
-    <string name="nearby_origin_position">Vicino a te</string>
+    <string name="nearby_origin_position">Nelle vicinanze</string>
     <string name="nearby_origin_map">Vicino al centro della mappa</string>
     <string name="nearby_mode_all">Tutti</string>
     <string name="nearby_empty">Nessuna fermata entro %1$d m. Sposta la mappa e riapri l\'elenco</string>
     <string name="nearby_open_departures">Mostra le partenze</string>
     <string name="nearby_favorite">Fermata preferita</string>
     <string name="nearby_favorite_add">Aggiungi la fermata alle preferite</string>
-    <string name="nearby_favorite_remove">Togli la fermata dalle preferite</string>
+    <string name="nearby_favorite_remove">Rimuovi la fermata dalle preferite</string>
     <string name="nearby_line_all">Tutte le linee</string>
     <string name="planner_where_to">Cerca una destinazione</string>
     <string name="planner_from">Partenza</string>
@@ -349,14 +349,14 @@
     <!-- "passo passo" è la locuzione italiana, non una parola ripetuta per errore. -->
     <string name="planner_no_traffic">Tempo stimato senza traffico</string>
     <string name="planner_other_routes">Altri percorsi</string>
-    <string name="planner_other_routes_searching">Cerco altri percorsi…</string>
+    <string name="planner_other_routes_searching">Ricerca di altri percorsi in corso…</string>
     <string name="planner_no_other_routes">Nessun altro percorso con queste opzioni</string>
     <!-- Un percorso tra quelli trovati: tempo e distanza, per esempio «28 min · 27,7 km». -->
     <string name="planner_route_choice">%1$s · %2$s</string>
-    <string name="planner_routing_old">Rete stradale con dati più vecchi di 3 mesi (%1$s): le strade aperte o chiuse dopo mancano. Aggiorna la regione in Nazioni quando c\'è una versione nuova.</string>
+    <string name="planner_routing_old">Rete stradale con dati più vecchi di 3 mesi (%1$s): mancano le modifiche stradali più recenti. Aggiorna la regione in Nazioni quando è disponibile una nuova versione</string>
     <string name="planner_route_options">Opzioni</string>
     <string name="planner_route_options_count">Opzioni (%1$d)</string>
-    <string name="planner_route_options_note">Valgono solo per questo percorso. Quelle di partenza si scelgono in Impostazioni.</string>
+    <string name="planner_route_options_note">Le opzioni valgono solo per questo percorso. Quelle predefinite si scelgono in Impostazioni</string>
     <string name="route_avoid_tolls">Evita i pedaggi</string>
     <string name="route_avoid_motorways">Evita le autostrade</string>
     <string name="route_avoid_unpaved">Evita le strade sterrate</string>
@@ -371,7 +371,7 @@
     <string name="planner_add_waypoint">Aggiungi tappa</string>
     <string name="planner_waypoint_number">Tappa %1$d</string>
     <string name="planner_search_waypoint">Scegli la tappa</string>
-    <string name="planner_remove_waypoint">Togli la tappa %1$s</string>
+    <string name="planner_remove_waypoint">Rimuovi la tappa %1$s</string>
     <string name="planner_waypoint_earlier">Sposta prima la tappa %1$s</string>
     <string name="planner_waypoint_later">Sposta dopo la tappa %1$s</string>
     <string name="planner_back">Indietro</string>
@@ -389,8 +389,8 @@
     <string name="planner_short_link_decline">Non ora</string>
     <string name="planner_favorites">Preferiti</string>
     <string name="planner_favorite_add">Salva tra i preferiti</string>
-    <string name="planner_favorite_remove">Togli dai preferiti</string>
-    <string name="planner_favorite_remove_named">Togli dai preferiti (%1$s)</string>
+    <string name="planner_favorite_remove">Rimuovi dai preferiti</string>
+    <string name="planner_favorite_remove_named">Rimuovi dai preferiti (%1$s)</string>
     <string name="planner_favorite_name">Nome</string>
     <string name="planner_favorite_save">Salva</string>
     <string name="planner_favorite_lodging">Alloggio</string>
@@ -409,7 +409,7 @@
     <string name="navigation_distance_arrival">%1$s · arrivo: %2$s</string>
     <string name="navigation_show_steps">Mostra o nascondi le svolte</string>
     <string name="planner_arrive_by">Programma un orario di arrivo</string>
-    <string name="planner_arrive_by_title">A che ora vuoi arrivare?</string>
+    <string name="planner_arrive_by_title">Scegli l\'orario di arrivo</string>
     <string name="planner_arrive_by_clear">Rimuovi l\'orario di arrivo</string>
     <string name="planner_leave_at">Partenza: %1$s</string>
     <string name="planner_to_arrive_at">Arrivo: %1$s</string>
@@ -449,7 +449,7 @@
     <string name="navigation_drive_right">destra</string>
     <string name="navigation_drive_side">Nazione con guida a</string>
     <!-- Testi di MapLibre letti da TalkBack, che la libreria ha solo in inglese: stesse chiavi, tradotte. -->
-    <string name="maplibre_mapActionDescription" tools:ignore="PrivateResource">Mappa. Spostala trascinando con due dita, ingrandisci allargando due dita</string>
+    <string name="maplibre_mapActionDescription" tools:ignore="PrivateResource">Mappa. Trascina con due dita per spostarla, allarga due dita per ingrandirla</string>
     <string name="maplibre_attributionsIconContentDescription" tools:ignore="PrivateResource">Crediti della mappa</string>
     <string name="maplibre_compassContentDescription" tools:ignore="PrivateResource">Bussola: riporta il nord in alto</string>
     <string name="maplibre_myLocationViewContentDescription" tools:ignore="PrivateResource">La tua posizione sulla mappa</string>

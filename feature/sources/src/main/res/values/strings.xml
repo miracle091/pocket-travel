@@ -1,7 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="it">
     <string name="sources_title">Fonti ufficiali</string>
     <string name="sources_external">Siti ufficiali esterni all\'app: richiedono una connessione a internet</string>
-    <string name="sources_national">Del tuo paese (%1$s)</string>
+    <string name="sources_national">Paese di nazionalità (%1$s)</string>
     <string name="sources_national_none">Nessuna fonte ufficiale ancora disponibile per il paese di nazionalità. I consigli di viaggio si trovano sul sito del suo ministero degli esteri</string>
     <string name="sources_global">Internazionali</string>
 </resources>

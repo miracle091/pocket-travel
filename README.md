@@ -16,7 +16,7 @@
     <a href="CONTRIBUTING.md"><img src="https://img.shields.io/badge/contributi-benvenuti-brightgreen?style=flat-square" alt="Contributi benvenuti" /></a>
   </p>
   <p>
-    <img src="docs/images/guide.png" width="200" alt="Guida di San Marino con i filtri per argomento, il meteo vicino a te, i numeri di emergenza e l'ambasciata del proprio paese più vicina" />
+    <img src="docs/images/guide.png" width="200" alt="Guida di San Marino con i filtri per argomento, il meteo nelle vicinanze, i numeri di emergenza e l'ambasciata del proprio paese più vicina" />
     <img src="docs/images/map.png" width="200" alt="Mappa offline di San Marino con i punti di interesse e il pulsante dei filtri con il numero delle categorie nascoste" />
     <img src="docs/images/route.png" width="200" alt="Navigatore con il percorso a piedi fino al Palazzo Pubblico di San Marino: la stella dei preferiti, Aggiungi tappa, i modi fino ai mezzi pubblici, tempo, distanza, Altri percorsi e il pulsante per partire" />
   </p>
@@ -81,7 +81,7 @@ L'assistente risponde in al massimo tre frasi solo con ciò che trova nella guid
 
 La domanda si può anche dettare con il microfono nel campo, da Android 12, con entrambi i motori. Il riconoscimento vocale avviene sul dispositivo, anche senza internet, con il pacchetto della lingua del telefono: l'app riceve solo il testo, che resta nel campo da correggere prima dell'invio. "Ascolta" sotto ogni risposta la legge ad alta voce con una voce installata sul dispositivo, anche senza internet, e il testo resta sul telefono; solo se si attiva «Voci online per Ascolta» nelle Impostazioni, la sintesi vocale può usare una voce online, che riceve il testo della risposta.
 
-**Chiedi all'assistente** funziona anche dentro altre app: il testo selezionato (voce nel menu di selezione) o condiviso con Condividi apre un foglio di Pocket Travel sopra quell'app, con il testo modificabile (al massimo 1000 caratteri), tre domande pronte («Cosa significa?», «Traduci», «Spiegami») e il campo della domanda. Usa il motore scelto nelle Impostazioni e l'ultima regione aperta; con il motore Online la domanda e il testo selezionato vanno al servizio scelto. Domande e risposte del foglio non entrano nella cronologia. Sul dispositivo il modello risponde solo dal testo selezionato; online si usa anche la guida dell'ultima regione, ma non la posizione né le vaccinazioni.
+**Chiedi all'assistente** funziona anche dentro altre app: il testo selezionato (voce nel menu di selezione) o condiviso con Condividi apre un foglio di Pocket Travel sopra quell'app, con il testo modificabile (al massimo 1000 caratteri), tre domande pronte («Cosa significa?», «Traduci», «Spiega») e il campo della domanda. Usa il motore scelto nelle Impostazioni e l'ultima regione aperta; con il motore Online la domanda e il testo selezionato vanno al servizio scelto. Domande e risposte del foglio non entrano nella cronologia. Sul dispositivo il modello risponde solo dal testo selezionato; online si usa anche la guida dell'ultima regione, ma non la posizione né le vaccinazioni.
 
 Due widget per la schermata Home (Jetpack Glance) leggono solo dati già sul telefono e funzionano anche in modo aereo: «Emergenza» mostra l'ultima regione aperta, i numeri di emergenza (che si toccano per aprire il telefono con il numero già digitato, senza chiamare) e l'ambasciata o il consolato della propria nazionalità; «Scorciatoie» apre Assistente, Navigatore e Documenti (la cassaforte chiede ancora lo sblocco biometrico). Non mostrano nulla di documenti, note o posizione.
 
@@ -101,7 +101,7 @@ I sei modelli addestrati sulle guide sono anche nella [collezione Pocket Travel]
 
 ### ☁️ Online (con una chiave API personale)
 
-L'assistente usa un servizio di IA con la chiave API personale dell'utente, che resta cifrata sul dispositivo. La domanda va al servizio con i testi più pertinenti delle guide scaricate, e la risposta cita la sezione usata. La nota personale, la posizione, la partenza e la nazionalità partono solo con **Invia dati personali al servizio** acceso (spento all'inizio). Con i modelli che leggono le immagini si può allegare una foto alla domanda, dalla galleria o dalla fotocamera, per leggere cartelli, menù e biglietti: parte solo con **Invia le foto al servizio** acceso per quel servizio o dopo «Invia» nell'avviso alla prima foto, e prima dell'invio l'app toglie posizione, data e gli altri dati della foto. L'uso si paga sull'account del servizio. Nell'app si sceglie il servizio, si incolla la chiave e si tocca **Salva la chiave**; **Crea la chiave su …** apre la pagina giusta.
+L'assistente usa un servizio di IA con la chiave API personale dell'utente, salvata cifrata sul dispositivo e inviata solo a quel servizio. La domanda va al servizio con i testi più pertinenti delle guide scaricate, e la risposta cita la sezione usata. La nota personale, la posizione, la partenza e la nazionalità partono solo con **Invia dati personali al servizio** acceso (spento all'inizio). Con i modelli che leggono le immagini si può allegare una foto alla domanda, dalla galleria o dalla fotocamera, per leggere cartelli, menù e biglietti: parte solo con **Invia le foto al servizio** acceso per quel servizio o dopo «Invia» nell'avviso alla prima foto, e prima dell'invio l'app toglie posizione, data e gli altri dati della foto. L'uso si paga sull'account del servizio. Nell'app si sceglie il servizio, si incolla la chiave e si tocca **Salva la chiave**; **Crea la chiave su …** apre la pagina giusta.
 
 I modelli proposti per ogni servizio, con il costo stimato di 100 domande, vengono da un elenco firmato che l'app scarica all'apertura dell'assistente con il motore Online: l'elenco cambia senza aggiornare l'app. Con la chiave salvata l'app nasconde i modelli che l'account non può usare. Modelli attuali:
 
@@ -131,7 +131,7 @@ Per OpenRouter c'è anche `inclusionai/ling-3.2-flash:free` (**Più leggero**), 
 
 <div align="center">
   <img src="docs/images/regions.png" width="200" alt="Nazioni scaricate e le altre divise per continente, con la ricerca in cima e il pulsante per la mappa delle nazioni" />
-  <img src="docs/images/guide.png" width="200" alt="Guida di San Marino con i filtri per argomento, il meteo vicino a te, i numeri di emergenza e l'ambasciata del proprio paese più vicina" />
+  <img src="docs/images/guide.png" width="200" alt="Guida di San Marino con i filtri per argomento, il meteo nelle vicinanze, i numeri di emergenza e l'ambasciata del proprio paese più vicina" />
   <img src="docs/images/map.png" width="200" alt="Mappa offline di San Marino con i punti di interesse e il pulsante dei filtri con il numero delle categorie nascoste" />
   <img src="docs/images/route.png" width="200" alt="Navigatore con il percorso a piedi fino al Palazzo Pubblico di San Marino: la stella dei preferiti, Aggiungi tappa, i modi fino ai mezzi pubblici, tempo, distanza, Altri percorsi e il pulsante per partire" />
 </div>
@@ -142,7 +142,7 @@ Per OpenRouter c'è anche `inclusionai/ling-3.2-flash:free` (**Più leggero**), 
 <div align="center">
   <br/>
   <img src="docs/images/filters.png" width="260" alt="Filtri della mappa divisi in gruppi, ognuno con i suoi interruttori" />
-  <img src="docs/images/navigator.png" width="260" alt="Navigatore senza destinazione: la propria posizione e i punti di interesse vicini, con la ricerca Dove vuoi andare?" />
+  <img src="docs/images/navigator.png" width="260" alt="Navigatore senza destinazione: la propria posizione e i punti di interesse vicini, con la ricerca «Cerca una destinazione»" />
   <br/>
   <sub>Filtri della mappa e Navigatore senza destinazione</sub>
   <br/><br/>

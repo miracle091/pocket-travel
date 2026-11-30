@@ -18,14 +18,14 @@
     </plurals>
     <string name="map_filters_group_show">Show all</string>
     <string name="map_filters_group_hide">Hide all</string>
-    <string name="map_legend_group_eat_sleep">Hotels &amp; restaurants</string>
-    <string name="map_legend_group_visit">Sights &amp; leisure</string>
+    <string name="map_legend_group_eat_sleep">Hotels and restaurants</string>
+    <string name="map_legend_group_visit">Sights and leisure</string>
     <string name="map_legend_group_shops">Shopping</string>
-    <string name="map_legend_group_money_post">Banks &amp; post offices</string>
+    <string name="map_legend_group_money_post">Banks and post offices</string>
     <string name="map_legend_group_useful">Public services</string>
-    <string name="map_legend_group_vehicles">Vehicles &amp; parking</string>
+    <string name="map_legend_group_vehicles">Vehicles and parking</string>
     <string name="map_legend_group_transport">Transport</string>
-    <string name="map_legend_group_health">Health &amp; emergencies</string>
+    <string name="map_legend_group_health">Health and emergencies</string>
     <string name="map_legend_show_all">Show all</string>
     <string name="map_legend_hide_all">Hide all</string>
     <string name="poi_wheelchair_yes">Wheelchair accessible</string>
@@ -132,7 +132,7 @@
     <string name="poi_type_clothes">Clothing</string>
     <string name="poi_type_shoes">Shoes</string>
     <string name="poi_type_books">Bookstore</string>
-    <string name="poi_type_gift">Souvenirs &amp; gifts</string>
+    <string name="poi_type_gift">Souvenirs and gifts</string>
     <string name="poi_type_kiosk">Newsstand</string>
     <string name="poi_type_tobacco">Tobacconist</string>
     <string name="poi_type_optician">Optician</string>
@@ -172,8 +172,8 @@
     <string name="navigation_not_found">No route found to the destination with the chosen travel mode</string>
     <string name="navigation_wheelchair_notice">With stairs excluded, routes may be incomplete</string>
     <string name="navigation_allow_steps">Allow a few steps</string>
-    <string name="navigation_failed">Couldn\'t calculate the route</string>
-    <string name="navigation_merge_failed">The route crosses several regions, but their road networks couldn\'t be joined. Free up space on the device and try again</string>
+    <string name="navigation_failed">Could not calculate the route</string>
+    <string name="navigation_merge_failed">The route crosses several regions, but their road networks could not be joined. Free up space on the device and try again</string>
     <string name="navigation_retry">Retry</string>
     <string name="navigation_meters">%1$d m</string>
     <string name="navigation_kilometers">%1$s km</string>
@@ -192,8 +192,8 @@
     <string name="navigation_calculating_progress">About %1$d%% calculated</string>
     <string name="navigation_calculating_long">By car, calculating long routes can take a few minutes</string>
     <string name="navigation_timed_out">The route is too long to calculate on the device: choose a closer destination or another travel mode</string>
-    <string name="navigation_isolated_destination">The destination isn\'t connected to roads usable with the chosen travel mode, not even within 2 km: choose another travel mode</string>
-    <string name="navigation_isolated_start">The start isn\'t connected to roads usable with the chosen travel mode, not even within 2 km: choose another travel mode or another start</string>
+    <string name="navigation_isolated_destination">The destination is not connected to roads usable with the chosen travel mode, not even within 2 km: choose another travel mode</string>
+    <string name="navigation_isolated_start">The start is not connected to roads usable with the chosen travel mode, not even within 2 km: choose another travel mode or another start</string>
     <string name="planner_end_offset">Arrival on the nearest reachable road, %1$s from the destination</string>
     <string name="planner_start_offset">Start from the nearest reachable road, %1$s from the starting point</string>
     <string name="turn_continue">Continue straight</string>
@@ -214,7 +214,7 @@
     <string name="voice_follow">Continue for %1$s</string>
     <string name="voice_onto_street">%1$s onto %2$s</string>
     <string name="voice_then">%1$s, then %2$s</string>
-    <string name="voice_missed_departure">You won\'t make the %1$s departure: the next one leaves at %2$s</string>
+    <string name="voice_missed_departure">You will not make the %1$s departure: the next one leaves at %2$s</string>
     <string name="voice_arrive_ahead">you\'ll arrive at your destination</string>
     <string name="voice_arrived">You have arrived at your destination</string>
     <string name="voice_waypoint_reached">Waypoint reached: %1$s</string>
@@ -229,10 +229,10 @@
         <item quantity="other">%1$s kilometers</item>
     </plurals>
     <string name="navigation_voice">Voice guidance</string>
-    <string name="navigation_voice_unavailable">Voice guidance unavailable: the phone has no installed voice in the app\'s language. You can add one in the text-to-speech settings.</string>
+    <string name="navigation_voice_unavailable">Voice guidance unavailable: the device has no voice installed in the app\'s language. Add a voice in the text-to-speech settings</string>
     <string name="transit_title">Next departures</string>
     <string name="transit_loading">Loading timetables…</string>
-    <string name="transit_no_stops">No timetables for this stop: the downloaded networks don\'t cover it</string>
+    <string name="transit_no_stops">No timetables for this stop: the downloaded networks do not cover it</string>
     <string name="transit_not_offered">No public transport timetables for this area</string>
     <string name="transit_none_soon">No departures in the next 3 hours</string>
     <string name="transit_valid_until">Timetables valid until %1$s</string>
@@ -273,7 +273,7 @@
     <string name="transit_realtime_updated">Real time, updated at %1$s</string>
     <string name="transit_realtime_loading">Updating delays…</string>
     <string name="transit_realtime_failed">Delays not updated: the operator\'s service is not responding</string>
-    <string name="transit_realtime_offline">Delays not available: you are offline</string>
+    <string name="transit_realtime_offline">Delays not available: no connection</string>
     <string name="transit_realtime_data_saver">Delays not updated: Data Saver may be limiting the app\'s network</string>
     <string name="transit_realtime_data_saver_settings">Open Data Saver settings</string>
     <string name="transit_realtime_battery_saver">Delays not updated: Battery Saver may be limiting the network</string>
@@ -315,7 +315,7 @@
     <string name="transit_mode_other">Other vehicle</string>
     <!-- Nearby stops: list on the map, star in the departures board, line filter in the board. -->
     <string name="nearby_title">Nearby stops</string>
-    <string name="nearby_origin_position">Near you</string>
+    <string name="nearby_origin_position">Nearby</string>
     <string name="nearby_origin_map">Near the center of the map</string>
     <string name="nearby_mode_all">All</string>
     <string name="nearby_empty">No stops within %1$d m. Move the map and reopen the list</string>
@@ -342,10 +342,10 @@
     <string name="planner_other_routes_searching">Looking for other routes…</string>
     <string name="planner_no_other_routes">No other route with these options</string>
     <string name="planner_route_choice">%1$s · %2$s</string>
-    <string name="planner_routing_old">Road network with data older than 3 months (%1$s): roads opened or closed since then are missing. Update the region in Countries when a new version is out.</string>
+    <string name="planner_routing_old">Road network with data older than 3 months (%1$s): the latest road changes are missing. Update the region in Countries when a new version is available</string>
     <string name="planner_route_options">Options</string>
     <string name="planner_route_options_count">Options (%1$d)</string>
-    <string name="planner_route_options_note">They apply only to this route. Choose the starting ones in Settings.</string>
+    <string name="planner_route_options_note">The options apply only to this route. The defaults are chosen in Settings</string>
     <string name="route_avoid_tolls">Avoid tolls</string>
     <string name="route_avoid_motorways">Avoid motorways</string>
     <string name="route_avoid_unpaved">Avoid unpaved roads</string>
@@ -397,7 +397,7 @@
     <string name="navigation_distance_arrival">%1$s · arrival at %2$s</string>
     <string name="navigation_show_steps">Show or hide the turns</string>
     <string name="planner_arrive_by">Set an arrival time</string>
-    <string name="planner_arrive_by_title">When do you want to arrive?</string>
+    <string name="planner_arrive_by_title">Choose the arrival time</string>
     <string name="planner_arrive_by_clear">Remove the arrival time</string>
     <string name="planner_leave_at">Leave at %1$s</string>
     <string name="planner_to_arrive_at">Arrival: %1$s</string>
@@ -434,7 +434,7 @@
     <string name="navigation_drive_left">left</string>
     <string name="navigation_drive_right">right</string>
     <string name="navigation_drive_side">This country drives on the</string>
-    <string name="maplibre_mapActionDescription" tools:ignore="PrivateResource">Map. Move it by dragging with two fingers, zoom by spreading two fingers</string>
+    <string name="maplibre_mapActionDescription" tools:ignore="PrivateResource">Map. Drag with two fingers to move it, spread two fingers to zoom in</string>
     <string name="maplibre_attributionsIconContentDescription" tools:ignore="PrivateResource">Map credits</string>
     <string name="maplibre_compassContentDescription" tools:ignore="PrivateResource">Compass: reset to north</string>
     <string name="maplibre_myLocationViewContentDescription" tools:ignore="PrivateResource">Your location on the map</string>
