@@ -42,8 +42,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pockettravel.core.ui.Spacing
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.filterNotNull
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -79,6 +81,7 @@ fun NavigationPlannerScreen(
 ) {
     LaunchedEffect(regionId) { viewModel.load(regionId) }
     val planner by viewModel.uiState.collectAsStateWithLifecycle()
+    val query by viewModel.query.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
     val from = planner.from
     val to = planner.to
     val searching = planner.searching
@@ -187,7 +190,7 @@ fun NavigationPlannerScreen(
             to = to,
             waypoints = planner.waypoints,
             searching = searching,
-            query = planner.query,
+            query = query,
             results = planner.results,
             preview = preview,
             routeProfile = routeProfile,
@@ -196,6 +199,7 @@ fun NavigationPlannerScreen(
             avoid = planner.avoid,
             recents = planner.recents,
             favorites = planner.favorites,
+            shortLink = planner.shortLink,
             mapRegionIds = mapRegionIds,
             routingInstalled = planner.routingInstalled,
             arriveBy = arriveBy,
@@ -213,6 +217,10 @@ fun NavigationPlannerScreen(
             onStartSearch = viewModel::startSearch,
             onCancelSearch = viewModel::cancelSearch,
             onSetQuery = viewModel::setQuery,
+            onSubmitSearch = viewModel::submitSearch,
+            onAllowShortLinks = viewModel::allowShortLinks,
+            onDeclineShortLinks = viewModel::declineShortLinks,
+            onSearchVisible = viewModel::setSearchVisible,
             onChoose = viewModel::choose,
             onUseMyPosition = viewModel::useMyPosition,
             onRecent = viewModel::setDestination,
@@ -282,6 +290,7 @@ internal data class NavigationPlannerState(
     val avoid: Set<RouteAvoid> = emptySet(),
     val recents: List<NavigationPlace> = emptyList(),
     val favorites: List<NavigationPlace> = emptyList(),
+    val shortLink: ShortLinkState? = null,
     val mapRegionIds: List<String> = emptyList(),
     val routingInstalled: Boolean = true,
     val arriveBy: LocalDateTime? = null,
@@ -304,6 +313,10 @@ internal class NavigationPlannerActions(
     val onStartSearch: (PlannerField) -> Unit = {},
     val onCancelSearch: () -> Unit = {},
     val onSetQuery: (String) -> Unit = {},
+    val onSubmitSearch: () -> Unit = {},
+    val onAllowShortLinks: () -> Unit = {},
+    val onDeclineShortLinks: () -> Unit = {},
+    val onSearchVisible: (Boolean) -> Unit = {},
     val onChoose: (NavigationPlace) -> Unit = {},
     val onUseMyPosition: () -> Unit = {},
     val onRecent: (NavigationPlace) -> Unit = {},
@@ -345,6 +358,11 @@ internal fun NavigationPlannerContent(
     val field = state.searching
     if (field != null) {
         BackHandler(onBack = actions.onCancelSearch)
+        val currentOnSearchVisible by rememberUpdatedState(actions.onSearchVisible)
+        LifecycleStartEffect(Unit) {
+            currentOnSearchVisible(true)
+            onStopOrDispose { currentOnSearchVisible(false) }
+        }
         PlannerSearch(
             field = field,
             query = state.query,
@@ -352,11 +370,16 @@ internal fun NavigationPlannerContent(
             recents = state.recents,
             favorites = state.favorites,
             onQueryChange = actions.onSetQuery,
+            onSubmit = actions.onSubmitSearch,
             onBack = actions.onCancelSearch,
             onUseMyPosition = actions.onUseMyPosition,
             onChoose = actions.onChoose,
             onRemoveFavorite = actions.onRemoveFavorite,
+            shortLink = state.shortLink,
         )
+        state.shortLink?.takeIf { it.step == ShortLinkStep.ASK }?.let {
+            ShortLinkConsentDialog(it.service, actions.onAllowShortLinks, actions.onDeclineShortLinks)
+        }
         return
     }
 

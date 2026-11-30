@@ -169,11 +169,14 @@ class SettingsViewModelTest {
         viewModel.setStopGpsOnArrival(false)
         viewModel.setWalkingHaptics(false)
         viewModel.setVoiceGuidance(false)
+        viewModel.setReadShortLinks(true)
         runCurrent()
 
         assertFalse(viewModel.uiState.value.stopGpsOnArrival)
         assertFalse(viewModel.uiState.value.walkingHaptics)
         assertFalse(viewModel.uiState.value.voiceGuidance)
+        assertTrue(viewModel.uiState.value.readShortLinks)
+        assertTrue(NavigationPreferences(files).readShortLinks.value)
         assertFalse(NavigationPreferences(files).voiceGuidance.value)
         assertFalse(NavigationPreferences(files).stopGpsOnArrival.value)
     }

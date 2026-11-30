@@ -369,6 +369,13 @@
     <string name="planner_type_address">Address</string>
     <string name="planner_type_coordinates">Coordinates</string>
     <string name="planner_short_link">The link is shortened and needs a network connection to be read. Open the link and paste the full link or the coordinates here</string>
+    <string name="planner_short_link_typed">To read the link, tap Search on the keyboard</string>
+    <string name="planner_short_link_reading">Reading the link (%1$s)</string>
+    <string name="planner_short_link_failed">The link does not lead to a readable place. Open the link and paste the full link or the coordinates here</string>
+    <string name="planner_short_link_consent_title">Read shortened links online?</string>
+    <string name="planner_short_link_consent_text">The link contains only a code. To find out which place it leads to, the app asks the service that created it (%1$s), which receives the link, the app name with the project address and, as with any connection, the IP address. The choice applies to Google, Apple and Mapy links and can be changed in Settings</string>
+    <string name="planner_short_link_allow">Allow</string>
+    <string name="planner_short_link_decline">Not now</string>
     <string name="planner_favorites">Favorites</string>
     <string name="planner_favorite_add">Save to favorites</string>
     <string name="planner_favorite_remove">Remove from favorites</string>
@@ -377,7 +384,7 @@
     <string name="planner_favorite_save">Save</string>
     <string name="planner_favorite_lodging">Accommodation</string>
     <string name="shared_place_no_regions">No region installed. Download the region of the place to calculate the route</string>
-    <string name="shared_place_short_link">The link is shortened and needs a network connection to be read. Open the link and share the full link or the coordinates</string>
+    <string name="shared_place_link_failed">The link does not lead to a readable place. Open the link and share the full link or the coordinates</string>
     <string name="shared_place_unreadable">The text has no readable coordinates or map links</string>
     <string name="shared_place_navigating">Navigation in progress. End it to choose another destination</string>
     <string name="share_to_navigator">Navigator</string>

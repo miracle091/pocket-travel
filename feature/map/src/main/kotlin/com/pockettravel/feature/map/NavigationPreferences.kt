@@ -47,6 +47,16 @@ class NavigationPreferences @Inject constructor(preferences: PreferencesFactory)
         _voiceGuidance.value = enabled
     }
 
+    private val _readShortLinks = MutableStateFlow(prefs.getBoolean(KEY_READ_SHORT_LINKS, false))
+
+    /** Consenso a chiedere ai servizi di mappe dove portano i loro link brevi (ShortLinkExpander); spento finche' non si da'. */
+    val readShortLinks: StateFlow<Boolean> = _readShortLinks.asStateFlow()
+
+    fun setReadShortLinks(enabled: Boolean) {
+        prefs.edit { putBoolean(KEY_READ_SHORT_LINKS, enabled) }
+        _readShortLinks.value = enabled
+    }
+
     private val _avoid = MutableStateFlow(RouteAvoid.decode(prefs.getString(KEY_AVOID, null)))
 
     /** Cosa evitare nei percorsi, dalle Impostazioni: il valore di partenza di ogni percorso, che l'anteprima cambia per quel percorso. */
@@ -119,6 +129,7 @@ class NavigationPreferences @Inject constructor(preferences: PreferencesFactory)
         const val KEY_WALKING_HAPTICS = "walking_haptics"
         const val KEY_VOICE_GUIDANCE = "voice_guidance"
         const val KEY_AVOID = "avoid"
+        const val KEY_READ_SHORT_LINKS = "read_short_links"
     }
 }
 

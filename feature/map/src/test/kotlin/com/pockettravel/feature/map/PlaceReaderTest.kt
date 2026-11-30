@@ -107,13 +107,45 @@ class PlaceReaderTest {
     }
 
     @Test
+    fun `un link breve incollato si distingue da uno scritto a mano`() {
+        val link = "https://maps.app.goo.gl/AbC123xYz"
+        fun typed(old: String, new: String, before: Boolean = false) = isLinkTyped(old, new, before)
+
+        assertEquals("incollato", false, typed("", link))
+        assertEquals("con un messaggio", false, typed("", "Guarda qui $link"))
+        assertEquals("al posto di un altro", false, typed("https://maps.app.goo.gl/AqW987rTz", link))
+        assertEquals("un carattere alla volta", true, typed("https://mapy.cz/s/", "https://mapy.cz/s/a"))
+        assertEquals("codice a meta'", true, typed("https://mapy.cz/s/abc", "https://mapy.cz/s/abcd"))
+        assertEquals("cancellato in parte", true, typed(link, link.dropLast(1)))
+        assertEquals("non e' un link breve", false, typed("Colosse", "Colosseo", before = true))
+        // Il link non cambia: resta com'era.
+        assertEquals(true, typed(link, "$link ", before = true))
+        assertEquals(false, typed(link, "$link "))
+    }
+
+    @Test
     fun `daddr vale piu' di ll, che nei link vecchi e' il centro della mappa`() {
         assertPoint(41.89, 12.49, "https://maps.google.com/maps?saddr=45.46,9.19&daddr=41.89,12.49&ll=43.5,10.9&z=7")
+        assertEquals(PlaceReading.Unreadable, readPlace("https://maps.google.com/maps?saddr=Milano&daddr=Roma&ll=43.5,10.9&z=7"))
+    }
+
+    @Test
+    fun `un link di Google Maps con solo il nome cerca il nome`() {
+        assertEquals(PlaceReading.Search("Eiffel Tower"), readPlace("https://www.google.com/maps?q=Eiffel+Tower"))
+        assertEquals(PlaceReading.Search("Via Roma 1, Rimini"), readPlace("https://maps.google.com?q=Via+Roma+1,+Rimini&ftid=0x1:0x2"))
+        assertEquals(PlaceReading.Search("Via Roma, Rimini"), readPlace("https://www.google.com/maps/place/Via+Roma,+Rimini/data=!4m2!3m1!1s0x1:0x2"))
+    }
+
+    @Test
+    fun `un link di ricerca di Google con le coordinate da' il punto, un id di posto non si cerca`() {
+        assertPoint(43.6, 1.44, "https://www.google.com/maps/search/43.6,+1.44?entry=tts")
+        assertEquals(PlaceReading.Search("Eiffel Tower"), readPlace("https://www.google.com/maps/search/Eiffel+Tower/"))
+        assertEquals("non il centro della vista", PlaceReading.Search("pizzeria"), readPlace("https://www.google.com/maps/search/pizzeria/@43.6,1.44,15z"))
+        assertEquals(PlaceReading.Unreadable, readPlace("https://www.google.com/maps/place/?q=place_id:ChIJD7fiBh9u5kcR"))
     }
 
     @Test
     fun `link di Google Maps senza coordinate o con host che non e' di Google`() {
-        assertEquals(PlaceReading.Unreadable, readPlace("https://www.google.com/maps?q=Eiffel+Tower"))
         assertEquals(PlaceReading.Unreadable, readPlace("https://www.google.com/search?q=43.6,1.44"))
         assertEquals(PlaceReading.Unreadable, readPlace("https://evilgoogle.com/maps/@43.6,1.44,15z"))
         assertEquals(PlaceReading.Unreadable, readPlace("https://maps.google.com@esempio.it/maps/@43.6,1.44,15z"))
@@ -231,7 +263,7 @@ class PlaceReaderTest {
 
     @Test
     fun `link di Apple Maps abbreviati o senza coordinate`() {
-        assertEquals(PlaceReading.ShortLink, readPlace("https://maps.apple/p/AbCdEf123"))
+        assertEquals(PlaceReading.ShortLink("https://maps.apple/p/AbCdEf123", ShortLinkService.APPLE), readPlace("https://maps.apple/p/AbCdEf123"))
         assertEquals(PlaceReading.Unreadable, readPlace("https://maps.apple.com/?address=Via+Roma+1"))
         assertEquals(PlaceReading.Unreadable, readPlace("https://maps.apple.com/?ll=95,1"))
         assertEquals(PlaceReading.Unreadable, readPlace("https://maps.apple.com.esempio.it/?ll=41.8,12.4"))
@@ -305,9 +337,19 @@ class PlaceReaderTest {
         assertPoint(52.5163, 13.3777, "https://share.here.com/l/52.5163,13.3777")
         assertPoint(52.5163, 13.3777, "https://share.here.com/l/52.5163,13.3777,Brandenburger%20Tor?z=16")
         assertPoint(-33.8568, 151.2153, "https://wego.here.com/?map=-33.8568,151.2153,15,normal")
-        assertEquals(PlaceReading.ShortLink, readPlace("https://share.here.com/p/s-YmI9NDguMg"))
         assertEquals(PlaceReading.Unreadable, readPlace("https://share.here.com/l/abc,def"))
         assertEquals(PlaceReading.Unreadable, readPlace("https://wego.here.com/?map=95,13,15"))
+    }
+
+    @Test
+    fun `una condivisione di HERE ha il punto in base64 e si legge senza rete`() {
+        assertPoint(41.8902, 12.4922, "https://share.here.com/p/s-YmI9MTIuNCUyQzQxLjg7Yz1sYW5kbWFyaztsYXQ9NDEuODkwMjtsb249MTIuNDkyMjtuPUNvbG9zc2VvK2RpK1JvbWE7ej0xNA", name = "Colosseo di Roma")
+        assertPoint(-38.14749, 145.14347, "https://share.here.com/p/e-eyJ2ZXJzaW9uIjoiMS4wLjMiLCJwcm92aWRlcklkIjoiYWJjIiwibGF0aXR1ZGUiOi0zOC4xNDc0OSwibG9uZ2l0dWRlIjoxNDUuMTQzNDd9")
+        // Solo l'id del posto, coordinate fuori intervallo, base64 malformato.
+        listOf("s-aWQ9Mjc2dTMzZHYtYWJj", "s-bGF0PTk1O2xvbj0xMi41", "s-A").forEach { code ->
+            val link = "https://share.here.com/p/$code"
+            assertEquals(PlaceReading.ShortLink(link, service = null), readPlace(link))
+        }
     }
 
     // --- Mapy ---
@@ -322,7 +364,7 @@ class PlaceReaderTest {
 
     @Test
     fun `link di Mapy abbreviati o malformati`() {
-        assertEquals(PlaceReading.ShortLink, readPlace("https://mapy.cz/s/abcdef"))
+        assertEquals(PlaceReading.ShortLink("https://mapy.cz/s/abcdef", ShortLinkService.MAPY), readPlace("https://mapy.cz/s/abcdef"))
         // L'hash `rc` dei percorsi non si legge.
         listOf("https://mapy.cz/?rc=9ujH5xXjpC", "https://mapy.cz/zakladni?x=14.4&y=95", "https://mapy.cz/zakladni?source=coor&id=14.4", "https://evilmapy.cz/?x=14.4&y=50.1")
             .forEach { assertEquals(it, PlaceReading.Unreadable, readPlace(it)) }
@@ -374,15 +416,29 @@ class PlaceReaderTest {
 
     @Test
     fun `i link brevi chiedono la rete e lo dicono`() {
-        assertEquals(PlaceReading.ShortLink, readPlace("https://maps.app.goo.gl/AbC123"))
-        assertEquals(PlaceReading.ShortLink, readPlace("https://goo.gl/maps/AbC123"))
+        val google = PlaceReading.ShortLink("https://maps.app.goo.gl/AbC123", ShortLinkService.GOOGLE)
+        assertEquals(google, readPlace("https://maps.app.goo.gl/AbC123"))
+        // Sempre https, senza utente, porta, parametri e frammento.
+        assertEquals(google, readPlace("http://io@maps.app.goo.gl:8080/AbC123?g_st=ic#x"))
+        assertEquals(PlaceReading.ShortLink("https://goo.gl/maps/AbC123", ShortLinkService.GOOGLE), readPlace("https://goo.gl/maps/AbC123"))
+    }
+
+    @Test
+    fun `di un link breve resta solo il codice, senza il testo attaccato`() {
+        val google = PlaceReading.ShortLink("https://maps.app.goo.gl/AbC123", ShortLinkService.GOOGLE)
+        assertEquals(google, readPlace("https://maps.app.goo.gl/AbC123で会いましょう"))
+        assertEquals(google, readPlace("https://maps.app.goo.gl/AbC123,ci-vediamo-da-Marco"))
+        assertEquals(PlaceReading.ShortLink("https://maps.apple/p/.0HCy~8G", ShortLinkService.APPLE), readPlace("https://maps.apple/p/.0HCy~8G…ciao"))
+        assertEquals(PlaceReading.ShortLink("https://mapy.com/s/abcdef", ShortLinkService.MAPY), readPlace("https://mapy.com/s/abcdef/ciao"))
+        listOf("https://goo.gl", "https://goo.gl/", "https://maps.apple/p/", "https://mapy.com/s/")
+            .forEach { assertEquals(it, PlaceReading.Unreadable, readPlace(it)) }
     }
 
     @Test
     fun `un testo condiviso con il link in mezzo`() {
         assertPoint(43.6, 1.44, "Guarda dove siamo: https://www.google.com/maps/@43.6,1.44,15z grazie")
         assertPoint(43.6, 1.44, "Il posto\n<https://www.openstreetmap.org/?mlat=43.6&mlon=1.44>.")
-        assertEquals(PlaceReading.ShortLink, readPlace("Torre Eiffel\nhttps://maps.app.goo.gl/AbC123"))
+        assertEquals(PlaceReading.ShortLink("https://maps.app.goo.gl/AbC123", ShortLinkService.GOOGLE), readPlace("Torre Eiffel\nhttps://maps.app.goo.gl/AbC123"))
     }
 
     @Test

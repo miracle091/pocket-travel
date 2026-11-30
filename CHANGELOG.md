@@ -6,7 +6,13 @@ Oltre alle categorie di Keep a Changelog, la sezione "Cambiamenti incompatibili"
 
 ## [Non rilasciato]
 
+### Aggiunto
+- Navigatore: i link abbreviati di Google (maps.app.goo.gl, goo.gl), Apple (maps.apple/p) e Mapy (mapy.com/s, mapy.cz/s), incollati o condivisi, si leggono con la rete. Al primo, una finestra dice quale servizio si contatta e che cosa riceve: il link, il nome dell'app con l'indirizzo del progetto e l'indirizzo IP. «Consenti» vale per i tre servizi e si cambia con «Link abbreviati» nelle Impostazioni; senza consenso non parte nessuna richiesta. Le richieste partono solo con la ricerca a schermo, senza cookie e solo verso i domini del servizio. Un link condiviso apre l'anteprima del percorso; uno incollato dà la riga «Coordinate»; uno scritto a mano si legge solo con il tasto Cerca della tastiera. Se il link porta solo un nome o un indirizzo, parte la ricerca di quel testo.
+- Navigatore: i link condivisi di HERE WeGo (share.here.com/p) che contengono le coordinate si leggono senza rete, e quelli di Google Maps con solo un nome o un indirizzo cercano quel testo.
+
 ### Corretto
+- Navigatore: un link incollato con un nome da cercare, come quelli di Waze, HERE WeGo e Mapy, trova i posti con quel nome invece di «Nessun posto con questo nome».
+- Navigatore: il centro della mappa non vale più come destinazione nei link di Google Maps che cercano un nome, né in quelli vecchi con l'arrivo indicato per nome.
 - Mappa: con un DNS che non risponde, il download dei ritardi dei mezzi pubblici si ferma appena si chiude il riquadro della fermata, e comunque entro 30 secondi.
 
 ## [0.15.0] - 2026-11-29

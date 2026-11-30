@@ -10,8 +10,14 @@ sealed interface PlaceReading {
     /** Un `geo:0,0?q=testo`: nessuna coordinata, un indirizzo o un nome da cercare. */
     data class Search(val text: String) : PlaceReading
 
-    /** Link che porta solo un codice (goo.gl di Google, condivisioni di Apple Maps, HERE o Mapy): per leggerlo serve la rete. */
-    data object ShortLink : PlaceReading
+    /**
+     * Link che porta solo un codice. [url] e' il link senza parametri, da chiedere a [service] (ShortLinkExpander); senza
+     * servizio (HERE con il solo id del posto) non si legge neanche con la rete.
+     */
+    data class ShortLink(val url: String, val service: ShortLinkService?) : PlaceReading
 
     data object Unreadable : PlaceReading
 }
+
+/** I servizi dei link brevi che si espandono con la rete; [displayName] e' il nome di chi riceve la richiesta. */
+enum class ShortLinkService(val displayName: String) { GOOGLE("Google"), APPLE("Apple"), MAPY("Mapy") }

@@ -5,6 +5,7 @@
 package com.pockettravel.feature.map
 
 import java.net.URLDecoder
+import java.util.Base64
 import java.util.Locale
 
 /**
@@ -53,10 +54,17 @@ private val NAMED = Regex("(.+?)\\s*\\((.*)\\)")
 private val LINK = Regex("https?://([^/?#]+)([^?#]*)(?:\\?([^#]*))?(?:#(.*))?", RegexOption.IGNORE_CASE)
 private val GOOGLE_HOST = Regex("(?:[a-z0-9-]+\\.)*google\\.[a-z]{2,3}(?:\\.[a-z]{2})?")
 private val SHORT_HOSTS = setOf("goo.gl", "maps.app.goo.gl")
+private val APPLE_HOSTS = setOf("maps.apple.com", "maps.apple")
+private val GOOGLE_CODE = Regex("^/(?:maps/)?[A-Za-z0-9_-]+")
+private val APPLE_CODE = Regex("^/p/[A-Za-z0-9._~-]*[A-Za-z0-9_~-]")
+private val MAPY_CODE = Regex("^/s/[A-Za-z0-9]+")
 private const val DECIMAL = "-?\\d+(?:\\.\\d+)?"
 private val GOOGLE_PLACE_DATA = Regex("!3d($DECIMAL)!4d($DECIMAL)")
 private val GOOGLE_VIEW = Regex("/@($DECIMAL),($DECIMAL)")
 private val GOOGLE_PLACE_NAME = Regex("/place/([^/@]+)")
+private val GOOGLE_SEARCH = Regex("^/maps/search/([^/@]+)")
+private const val GOOGLE_PLACE_ID = "place_id:"
+private const val MIN_PASTED_CHARS = 4
 private const val GOOGLE_DIRECTIONS = "/maps/dir/"
 
 // Gradi, primi e (facoltativi) secondi, con la lettera dell'emisfero prima o dopo i numeri: "41°53'24.8"N" o "N 41° 53.413'".
@@ -76,6 +84,10 @@ private val GE0_HOSTS = setOf("omaps.app", "ge0.me", "comaps.at")
 private val MAPY_HOST = Regex("(?:[a-z0-9-]+\\.)*mapy\\.(?:cz|com)")
 private val WAZE_GEOHASH = Regex("/ul/h([0-9a-z]+)/?", RegexOption.IGNORE_CASE)
 private val HERE_PLACE = Regex("/l/($DECIMAL),($DECIMAL)(?:[,/].*)?")
+private val HERE_SHARE = Regex("/p/[a-z]-([A-Za-z0-9_-]+)=*/?")
+private val HERE_SHARE_LATITUDE = Regex("(?:^|;)lat=($DECIMAL)(?:;|$)|\"latitude\":\\s*($DECIMAL)")
+private val HERE_SHARE_LONGITUDE = Regex("(?:^|;)lon=($DECIMAL)(?:;|$)|\"longitude\":\\s*($DECIMAL)")
+private val HERE_SHARE_NAME = Regex("(?:^|;)n=([^;]+)")
 private val HERE_MAP = Regex("^($DECIMAL),($DECIMAL)")
 private val OSMAND_FRAGMENT = Regex("^\\d{1,2}(?:\\.\\d+)?/($DECIMAL)/($DECIMAL)")
 private const val OSM_SHORT_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_~"
@@ -170,7 +182,7 @@ private fun readHttpLink(link: MatchResult): PlaceReading {
     val isOsm = host == "osm.org" || host == "openstreetmap.org" || host.endsWith(".openstreetmap.org")
     val bareHost = host.removePrefix("www.")
     return when {
-        host in SHORT_HOSTS -> PlaceReading.ShortLink
+        host in SHORT_HOSTS -> shortLink(host, path, ShortLinkService.GOOGLE)
         isOsm && path.startsWith("/go/") -> readOsmShortLink(path.removePrefix("/go/"))
         isOsm -> readOpenStreetMap(query, fragment)
         GOOGLE_HOST.matches(host) && (path.startsWith("/maps") || host.startsWith("maps.")) -> readGoogleMaps(path, query)
@@ -181,14 +193,44 @@ private fun readHttpLink(link: MatchResult): PlaceReading {
 // I servizi che non sono Google ne' OpenStreetMap; senza rete si legge solo il punto che il link porta.
 private fun readOtherApp(host: String, path: String, query: Map<String, String>, fragment: String): PlaceReading = when {
     host == "plus.codes" -> readPlusCode(path.removePrefix("/"))
-    host == "maps.apple.com" || host == "maps.apple" -> readApple(path, query)
+    host in APPLE_HOSTS -> readApple(host, path, query)
     host == "waze.com" || host.endsWith(".waze.com") -> readWaze(path, query)
     host in GE0_HOSTS -> readGe0(path.removePrefix("/"))
     host == "osmand.net" -> if ("/navigate" in path) PlaceReading.Unreadable else readOsmAnd(query, fragment)
     host == "share.here.com" || host == "wego.here.com" -> readHere(path, query)
-    MAPY_HOST.matches(host) -> readMapy(path, query)
+    MAPY_HOST.matches(host) -> readMapy(host, path, query)
     host == "magicearth.com" -> readMagicEarth(query)
     else -> PlaceReading.Unreadable
+}
+
+// Solo il codice: parametri e testo attaccato al link (un messaggio senza spazio in mezzo) non vanno al servizio.
+private fun shortLink(host: String, path: String, service: ShortLinkService): PlaceReading {
+    val code = when (service) {
+        ShortLinkService.GOOGLE -> GOOGLE_CODE
+        ShortLinkService.APPLE -> APPLE_CODE
+        ShortLinkService.MAPY -> MAPY_CODE
+    }.find(path)?.value
+    return if (code == null) PlaceReading.Unreadable else PlaceReading.ShortLink("https://$host$code", service)
+}
+
+/**
+ * Il link breve di [new] e' scritto a mano: mentre si scrive, il suo codice e' ancora a meta'. Un link incollato arriva
+ * quasi intero con un solo cambio del testo [old]; se il link non cambia resta [typed], com'era.
+ */
+internal fun isLinkTyped(old: String, new: String, typed: Boolean): Boolean {
+    val link = readPlace(new) as? PlaceReading.ShortLink
+    if (link == null || link == readPlace(old)) return link != null && typed
+    val start = new.commonPrefixWith(old).length
+    val inserted = new.length - start - new.drop(start).commonSuffixWith(old.drop(start)).length
+    // Due caratteri in meno: sostituendo un link con un altro, il primo e l'ultimo del codice possono coincidere.
+    return inserted < maxOf(MIN_PASTED_CHARS, link.url.substringAfterLast('/').length - 2)
+}
+
+/** [host] e' di [service]: un redirect verso un altro dominio non si legge e non si segue. */
+internal fun isHostOf(service: ShortLinkService, host: String): Boolean = when (service) {
+    ShortLinkService.GOOGLE -> host in SHORT_HOSTS || GOOGLE_HOST.matches(host)
+    ShortLinkService.APPLE -> host in APPLE_HOSTS
+    ShortLinkService.MAPY -> MAPY_HOST.matches(host)
 }
 
 private fun latitudeLongitude(query: Map<String, String>, latitudeKey: String = "lat", longitudeKey: String = "lon") =
@@ -201,8 +243,8 @@ private fun readPlusCode(raw: String): PlaceReading {
     return point?.let { coordinates(it.first, it.second) } ?: PlaceReading.Unreadable
 }
 
-private fun readApple(path: String, query: Map<String, String>): PlaceReading {
-    if (path.startsWith("/p/")) return PlaceReading.ShortLink
+private fun readApple(host: String, path: String, query: Map<String, String>): PlaceReading {
+    if (path.startsWith("/p/")) return shortLink(host, path, ShortLinkService.APPLE)
     // Con una destinazione il posto e' quella: ll e sll sono la vista o la partenza.
     val destination = query["daddr"] ?: query["destination"]
     return if (destination != null) {
@@ -247,8 +289,24 @@ private fun readOsmAnd(query: Map<String, String>, fragment: String): PlaceReadi
         ?: OSMAND_FRAGMENT.find(fragment)?.let { coordinates(it.groupValues[1], it.groupValues[2]) }
         ?: PlaceReading.Unreadable
 
+// La condivisione di un posto porta in base64 "lat=..;lon=..;n=nome" o un JSON con latitude e longitude. A volte c'e' solo
+// l'id del posto, e la pagina di HERE non ha le coordinate: resta un link breve senza servizio.
+private fun readHereShare(path: String): PlaceReading {
+    val text = HERE_SHARE.matchEntire(path)?.groupValues?.get(1)?.let(::decodeBase64).orEmpty()
+    fun number(regex: Regex) = regex.find(text)?.groupValues?.drop(1)?.firstNotNullOfOrNull { it.toDoubleOrNull() }
+    val name = HERE_SHARE_NAME.find(text)?.let { cleanName(decode(it.groupValues[1])) }
+    return coordinates(number(HERE_SHARE_LATITUDE), number(HERE_SHARE_LONGITUDE), name)
+        ?: PlaceReading.ShortLink("https://share.here.com$path", service = null)
+}
+
+private fun decodeBase64(code: String): String? = try {
+    String(Base64.getUrlDecoder().decode(code), Charsets.UTF_8)
+} catch (_: IllegalArgumentException) {
+    null
+}
+
 private fun readHere(path: String, query: Map<String, String>): PlaceReading = when {
-    path.startsWith("/p/") -> PlaceReading.ShortLink
+    path.startsWith("/p/") -> readHereShare(path)
     // Un percorso: map= e' la vista, non l'arrivo.
     path.startsWith("/directions") -> PlaceReading.Unreadable
     // Una ricerca (/search/nome): map= e' la vista, la destinazione e' il nome.
@@ -260,8 +318,8 @@ private fun readHere(path: String, query: Map<String, String>): PlaceReading = w
 
 // x e y sono la vista, `source=coor&id=lon,lat` e' il punto scelto; l'hash `rc` dei percorsi non si legge, e di un
 // percorso la vista non e' l'arrivo.
-private fun readMapy(path: String, query: Map<String, String>): PlaceReading = when {
-    path.startsWith("/s/") -> PlaceReading.ShortLink
+private fun readMapy(host: String, path: String, query: Map<String, String>): PlaceReading = when {
+    path.startsWith("/s/") -> shortLink(host, path, ShortLinkService.MAPY)
     "rc" in query -> PlaceReading.Unreadable
     else -> query["id"]?.split(',')?.takeIf { query["source"] == "coor" && it.size == 2 }
         ?.let { coordinates(it[1].toDoubleOrNull(), it[0].toDoubleOrNull()) }
@@ -299,15 +357,27 @@ private fun readGoogleMaps(path: String, query: Map<String, String>): PlaceReadi
     if (stops.isNotEmpty()) return coordinateValue(decode(stops.last())) ?: PlaceReading.Unreadable
     val placeName = GOOGLE_PLACE_NAME.find(path)?.groupValues?.get(1)
     val name = placeName?.let { cleanName(decode(it)) }
-    // Il punto del posto (!3d!4d) e il Plus Code vengono prima del centro della vista (@), che puo' essere spostato.
-    val inPath = GOOGLE_PLACE_DATA.find(path)?.let { coordinates(it.groupValues[1], it.groupValues[2], name) }
-        ?: placeName?.let(::readPlusCode) as? PlaceReading.Coordinates
-        ?: GOOGLE_VIEW.find(path)?.let { coordinates(it.groupValues[1], it.groupValues[2], name) }
-    // destination e daddr prima di ll: nei link vecchi ll e' il centro della mappa.
-    return inPath
-        ?: listOf("q", "query", "destination", "daddr", "ll").firstNotNullOfOrNull { key -> query[key]?.let(::coordinateValue) }
-            ?.let { if (it.name == null) it.copy(name = name) else it }
+    val search = GOOGLE_SEARCH.find(path)?.let { decode(it.groupValues[1]) }
+    return googlePathPoint(path, placeName, name, search)
+        ?: googleQueryPoint(query)?.let { if (it.name == null) it.copy(name = name) else it }
+        // I link condivisi dall'app di Google hanno spesso solo il nome o l'indirizzo: si cerca quello.
+        ?: listOfNotNull(name, search, query["q"], query["query"]).firstOrNull()
+            ?.takeUnless { it.startsWith(GOOGLE_PLACE_ID) }?.let(::searchByName)
         ?: PlaceReading.Unreadable
+}
+
+// Il punto del posto (!3d!4d) e il Plus Code vengono prima del centro della vista (@), che puo' essere spostato e che in una
+// ricerca per nome non e' il posto cercato.
+private fun googlePathPoint(path: String, placeName: String?, name: String?, search: String?): PlaceReading.Coordinates? =
+    GOOGLE_PLACE_DATA.find(path)?.let { coordinates(it.groupValues[1], it.groupValues[2], name) }
+        ?: placeName?.let(::readPlusCode) as? PlaceReading.Coordinates
+        ?: search?.let(::coordinateValue)
+        ?: GOOGLE_VIEW.find(path)?.takeIf { search == null }?.let { coordinates(it.groupValues[1], it.groupValues[2], name) }
+
+// Nei link vecchi ll e' il centro della mappa: con un arrivo (destination, daddr) non e' il posto.
+private fun googleQueryPoint(query: Map<String, String>): PlaceReading.Coordinates? {
+    val keys = listOf("q", "query", "destination", "daddr") + listOf("ll").filter { "destination" !in query && "daddr" !in query }
+    return keys.firstNotNullOfOrNull { key -> query[key]?.let(::coordinateValue) }
 }
 
 private fun parseQuery(raw: String): Map<String, String> = raw.split('&').mapNotNull { pair ->

@@ -34,6 +34,7 @@ data class SettingsUiState(
     val stopGpsOnArrival: Boolean = true,
     val walkingHaptics: Boolean = true,
     val voiceGuidance: Boolean = true,
+    val readShortLinks: Boolean = false,
     val avoid: Set<RouteAvoid> = emptySet(),
     val catalogState: CatalogState = CatalogState.Idle,
 )
@@ -73,6 +74,8 @@ class SettingsViewModel @Inject constructor(
 
     fun setVoiceGuidance(enabled: Boolean) = navigationPreferences.setVoiceGuidance(enabled)
 
+    fun setReadShortLinks(enabled: Boolean) = navigationPreferences.setReadShortLinks(enabled)
+
     fun setAvoid(avoid: Set<RouteAvoid>) = navigationPreferences.setAvoid(avoid)
 
     /** Catalogo scelto al posto di quello ufficiale; null = ufficiale. */
@@ -88,8 +91,9 @@ class SettingsViewModel @Inject constructor(
 
     /** Tutto quello che le Impostazioni leggono, in un solo stato. */
     val uiState: StateFlow<SettingsUiState> = combine(
-        appearance, usage, nationalityPreferences.nationality, combine(navigation, navigationPreferences.avoid, ::Pair), catalogState,
-    ) { (dynamicColor, dark), usageSettings, nationality, (navigationSettings, avoid), catalog ->
+        appearance, usage, nationalityPreferences.nationality,
+        combine(navigation, navigationPreferences.avoid, navigationPreferences.readShortLinks, ::Triple), catalogState,
+    ) { (dynamicColor, dark), usageSettings, nationality, (navigationSettings, avoid, readShortLinks), catalog ->
         val (stopGps, haptics, voice) = navigationSettings
         SettingsUiState(
             useDynamicColor = dynamicColor,
@@ -101,6 +105,7 @@ class SettingsViewModel @Inject constructor(
             stopGpsOnArrival = stopGps,
             walkingHaptics = haptics,
             voiceGuidance = voice,
+            readShortLinks = readShortLinks,
             avoid = avoid,
             catalogState = catalog,
         )
@@ -117,6 +122,7 @@ class SettingsViewModel @Inject constructor(
             stopGpsOnArrival = navigationPreferences.stopGpsOnArrival.value,
             walkingHaptics = navigationPreferences.walkingHaptics.value,
             voiceGuidance = navigationPreferences.voiceGuidance.value,
+            readShortLinks = navigationPreferences.readShortLinks.value,
             avoid = navigationPreferences.avoid.value,
         ),
     )

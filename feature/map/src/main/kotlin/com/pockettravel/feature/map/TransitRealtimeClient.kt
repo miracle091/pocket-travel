@@ -42,7 +42,7 @@ class HttpTransitRealtimeClient @Inject constructor(
         val request = Request.Builder().url(url)
             .header("Accept", REALTIME_ACCEPT)
             .header("Accept-Encoding", "gzip")
-            .header("User-Agent", REALTIME_USER_AGENT)
+            .header("User-Agent", APP_USER_AGENT)
             .build()
         val call = client.newCall(request)
         // Anche qui il tempo massimo: quello di OkHttp non interrompe una richiesta DNS. Scaduto, e' un errore di rete.
@@ -86,7 +86,7 @@ private fun readAtMost(call: Call, input: InputStream, limit: Int): ByteArray {
 internal const val MAX_REALTIME_BYTES = 16 * 1024 * 1024
 private const val BUFFER_BYTES = 64 * 1024
 private const val REALTIME_ACCEPT = "application/x-protobuf, application/octet-stream, */*"
-private const val REALTIME_USER_AGENT = "PocketTravel (https://github.com/miracle091/pocket-travel)"
+internal const val APP_USER_AGENT = "PocketTravel (https://github.com/miracle091/pocket-travel)"
 private const val CALL_TIMEOUT_SECONDS = 30L
 
 /**

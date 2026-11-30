@@ -13,8 +13,10 @@ import com.pockettravel.feature.map.testing.FakeDepartureReminderScheduler
 import com.pockettravel.feature.map.testing.FakeGpsLocationSource
 import com.pockettravel.feature.map.testing.FakeOfflineTileSource
 import com.pockettravel.feature.map.testing.FakePoiDao
+import com.pockettravel.feature.map.testing.FakeShortLinkExpander
 import com.pockettravel.feature.map.testing.ScriptedRouteEngineFactory
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -54,6 +56,7 @@ abstract class NavigationPlannerTestBase {
     protected val variants = RoutingVariantPreferences(files)
     protected val usageModes = UsageModePreferences(files, filters, variants)
     protected val navigationPreferences = NavigationPreferences(files)
+    protected val shortLinks = FakeShortLinkExpander()
     protected val tileSource = FakeOfflineTileSource().apply {
         bounds["r1"] = MapBounds(6.0, 36.0, 19.0, 47.0)
         bounds["r2"] = MapBounds(-5.0, 42.0, 8.0, 51.0)
@@ -79,10 +82,10 @@ abstract class NavigationPlannerTestBase {
         host?.clear()
     }
 
-    protected fun TestScope.viewModel(): NavigationPlannerViewModel {
+    protected fun TestScope.viewModel(io: CoroutineDispatcher = main.dispatcher): NavigationPlannerViewModel {
         val created = ViewModelHost(NavigationPlannerViewModel::class.java) {
             NavigationPlannerViewModel(
-                handle, reminders, main.dispatcher, main.dispatcher, PoiRepository(dao), addresses, regions, engines, transit, gps, recents, favorites, usageModes, navigationPreferences, variants, tileSource,
+                handle, reminders, io, main.dispatcher, PoiRepository(dao), addresses, regions, engines, transit, gps, recents, favorites, usageModes, navigationPreferences, variants, shortLinks, tileSource,
             )
         }
         host = created

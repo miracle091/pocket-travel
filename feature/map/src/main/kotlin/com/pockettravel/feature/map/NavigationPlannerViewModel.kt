@@ -25,10 +25,13 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -41,6 +44,7 @@ import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -185,6 +189,8 @@ data class PlannerUiState(
     val oldRoutingDate: LocalDate? = null,
     // Modo «Mezzi» scelto al posto di [routeProfile]: l'anteprima e' PlannerPreview.Transit.
     val transit: Boolean = false,
+    // Il link breve scritto nella ricerca, null se non ce n'e' uno da espandere.
+    val shortLink: ShortLinkState? = null,
 )
 
 /**
@@ -211,6 +217,7 @@ class NavigationPlannerViewModel @Inject constructor(
     private val usageModePreferences: UsageModePreferences,
     private val navigationPreferences: NavigationPreferences,
     private val routingVariantPreferences: RoutingVariantPreferences,
+    private val shortLinkExpander: ShortLinkExpander,
     /** Per la mappa dell'anteprima del percorso: lo stesso stile della scheda Mappa. */
     val tileSource: OfflineTileSource,
 ) : ViewModel() {
@@ -228,6 +235,22 @@ class NavigationPlannerViewModel @Inject constructor(
 
     private val _searching = MutableStateFlow<PlannerField?>(null)
     private val _query = MutableStateFlow("")
+
+    /**
+     * Il testo del campo di ricerca, da leggere con Dispatchers.Main.immediate: uiState arriva dopo, e un ridisegno nel
+     * frattempo rimetterebbe nel campo il testo di prima, spostando il cursore mentre si scrive.
+     */
+    val query: StateFlow<String> = _query.asStateFlow()
+
+    // Il link breve della ricerca (readShortLink): lo stato, la risposta del servizio e il consenso negato con «Non ora», che vale
+    // finche' la ricerca resta aperta.
+    private val shortLink = MutableStateFlow<ShortLinkState?>(null)
+    private val linkAnswer = MutableStateFlow<Pair<PlaceReading.ShortLink, PlaceReading>?>(null)
+    private val linkSession = MutableStateFlow(LinkSession())
+    private val searchVisible = MutableStateFlow(false)
+
+    // Il link breve condiviso da un'altra app: il suo posto diventa subito la destinazione.
+    private var sharedLink: String? = null
 
     private val _routeProfile = MutableStateFlow(
         savedStateHandle.get<String>(KEY_MODE)?.let(RouteProfile::valueOf) ?: RouteProfile.from(usageModePreferences.modes.value),
@@ -292,10 +315,10 @@ class NavigationPlannerViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     @OptIn(FlowPreview::class, kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    private val results: StateFlow<List<PlannerResult>> = combine(_query.debounce(SEARCH_DEBOUNCE_MILLIS), regionId, installed, searchPosition()) { text, current, regions, _ ->
-        SearchInput(text, current, regions)
-    }.mapLatest { (text, current, regions) -> search(text, current, regions) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    private val results: StateFlow<SearchResults> = combine(_query.debounce(SEARCH_DEBOUNCE_MILLIS), regionId, installed, searchPosition(), linkAnswer) { text, current, regions, _, answer ->
+        SearchInput(text, current, regions, answer)
+    }.mapLatest(::search)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SearchResults())
 
     // La posizione che rifa' la ricerca: la prima nota o uno spostamento di 200 m, non ogni fix del GPS.
     private fun searchPosition() = lastPosition.distinctUntilChanged { old, new ->
@@ -342,8 +365,10 @@ class NavigationPlannerViewModel @Inject constructor(
     private val routeState = combine(_from, _to, _routeProfile, routing, _preview) { from, to, mode, profile, preview ->
         PlannerUiState(from = from, to = to, routeProfile = mode, routing = profile, preview = preview)
     }
-    private val searchState = combine(routeState, _searching, _query, results, combine(recents, favorites, ::Pair)) { state, searching, query, results, (recents, favorites) ->
-        state.copy(searching = searching, query = query, results = results, recents = recents, favorites = favorites)
+    private val searchState = combine(routeState, _searching, _query, results, combine(recents, favorites, shortLink, ::Triple)) { state, searching, query, found, (recents, favorites, link) ->
+        // La lettura finisce con la riga del link, non prima: in mezzo si vedrebbe "nessun posto" o le righe di prima.
+        val shown = link?.takeUnless { it.step == ShortLinkStep.READING && found.readLink == query }
+        state.copy(searching = searching, query = query, results = found.places, recents = recents, favorites = favorites, shortLink = shown)
     }
     private val mapState = combine(searchState, mapRegionIds, idlePosition, nearbyPois, routingInstalled) { state, regionIds, position, nearby, installed ->
         state.copy(mapRegionIds = regionIds, idlePosition = position, nearbyPois = nearby, routingInstalled = installed)
@@ -378,6 +403,12 @@ class NavigationPlannerViewModel @Inject constructor(
     )
 
     init {
+        // Separato dalla ricerca, che riparte anche a ogni spostamento e dura qualche secondo dopo la chiusura della schermata.
+        viewModelScope.launch {
+            combine(_query, _searching, navigationPreferences.readShortLinks, searchVisible, linkSession, ::LinkInput)
+                .distinctUntilChanged()
+                .collectLatest(::readShortLink)
+        }
         _from.onEach { savedStateHandle[KEY_FROM] = it?.toSavedState() }.launchIn(viewModelScope)
         _to.onEach { savedStateHandle[KEY_TO] = it?.toSavedState() }.launchIn(viewModelScope)
         waypointList.onEach { savedStateHandle[KEY_WAYPOINTS] = RecentDestinations.encode(it) }.launchIn(viewModelScope)
@@ -479,6 +510,7 @@ class NavigationPlannerViewModel @Inject constructor(
 
     // La ricerca chiusa scarta il testo: i risultati non si ricalcolano piu' per una ricerca che nessuno vede.
     private fun closeSearch() {
+        sharedLink = null
         _searching.value = null
         _query.value = ""
     }
@@ -488,6 +520,9 @@ class NavigationPlannerViewModel @Inject constructor(
 
     fun startSearch(field: PlannerField) {
         destinationJob?.cancel()
+        sharedLink = null
+        linkAnswer.value = null
+        linkSession.update { LinkSession(it.id + 1) }
         _query.value = ""
         _searching.value = field
         // Una posizione per ordinare i risultati per distanza, se il permesso c'e' gia': senza, in ordine di regione.
@@ -528,7 +563,24 @@ class NavigationPlannerViewModel @Inject constructor(
 
     fun setQuery(text: String) {
         destinationJob?.cancel()
+        sharedLink = null
+        val old = _query.value
+        linkSession.update { it.copy(typed = isLinkTyped(old, text, it.typed)) }
         _query.value = text
+    }
+
+    /** Il tasto Cerca della tastiera: legge il link breve scritto a mano. */
+    fun submitSearch() = linkSession.update { it.copy(typed = false) }
+
+    /** «Consenti»: ricordato nelle Impostazioni; la ricerca riparte e legge il link. */
+    fun allowShortLinks() = navigationPreferences.setReadShortLinks(true)
+
+    /** «Non ora»: vale finche' la ricerca resta aperta, poi si chiede di nuovo. */
+    fun declineShortLinks() = linkSession.update { it.copy(declined = true) }
+
+    /** La ricerca e' a schermo: i link brevi si leggono solo allora, mai in background. */
+    fun setSearchVisible(visible: Boolean) {
+        searchVisible.value = visible
     }
 
     /** Scelta dalla ricerca o dai recenti per il campo che si sta modificando. */
@@ -602,7 +654,8 @@ class NavigationPlannerViewModel @Inject constructor(
 
     /**
      * Un posto da un'altra app (URI `geo:` o testo condiviso): se si legge diventa la destinazione e torna null; altrimenti
-     * torna la stringa del messaggio da mostrare. Un `geo:0,0?q=testo` apre la ricerca con quel testo.
+     * torna la stringa del messaggio da mostrare. Un `geo:0,0?q=testo` apre la ricerca con quel testo, un link breve la apre
+     * con il link: li' si chiede il consenso e si legge.
      */
     suspend fun openSharedPlace(text: String): Int? {
         val ids = regionRepository.observeInstalled().first().map { it.regionId }
@@ -610,15 +663,22 @@ class NavigationPlannerViewModel @Inject constructor(
             is PlaceReading.Coordinates -> if (ids.isEmpty()) {
                 R.string.shared_place_no_regions
             } else {
-                val name = reading.name ?: coordinatesText(reading.latitude, reading.longitude)
-                setDestination(NavigationPlace(name, reading.latitude, reading.longitude, regionFor(reading.point, regionId.value, ids)))
+                setDestination(placeOf(reading, ids))
                 null
             }
             is PlaceReading.Search -> {
                 searchDestination(reading.text)
                 null
             }
-            PlaceReading.ShortLink -> R.string.shared_place_short_link
+            is PlaceReading.ShortLink -> when {
+                reading.service == null -> R.string.shared_place_link_failed
+                ids.isEmpty() -> R.string.shared_place_no_regions
+                else -> {
+                    searchDestination(reading.url)
+                    sharedLink = reading.url
+                    null
+                }
+            }
             PlaceReading.Unreadable -> R.string.shared_place_unreadable
         }
     }
@@ -747,15 +807,68 @@ class NavigationPlannerViewModel @Inject constructor(
     }
 
     // Un testo che si legge come coordinate o link da' solo la riga del punto, subito: la ricerca per nome non parte.
-    private suspend fun search(text: String, current: String?, regions: Map<String, String>): List<PlannerResult> {
-        if (text.trim().length < 2 || regions.isEmpty()) return emptyList()
+    private suspend fun search(input: SearchInput): SearchResults {
+        val (text, current, regions) = input
         val reading = readPlace(text)
-        return when {
+        val linkReading = input.answer?.takeIf { it.first == reading }?.second
+        val places = when {
+            text.trim().length < 2 || regions.isEmpty() -> emptyList()
             reading is PlaceReading.Coordinates -> listOf(reading.toResult(current, regions))
+            reading is PlaceReading.ShortLink -> listOfNotNull((linkReading as? PlaceReading.Coordinates)?.toResult(current, regions))
+            reading is PlaceReading.Search -> searchPlaces(reading.text, current, regions)
             looksLikeLink(text) -> emptyList()
             else -> searchPlaces(text, current, regions)
         }
+        return SearchResults(places, readLink = text.takeIf { linkReading != null })
     }
+
+    // Si annulla appena cambia qualcosa in [input]: un link scartato non si chiede piu', e la sua risposta non cambia niente.
+    private suspend fun readShortLink(input: LinkInput) {
+        val link = (readPlace(input.text) as? PlaceReading.ShortLink)?.takeIf { input.searching != null }
+        val service = link?.service
+        if (linkAnswer.value?.first != link) linkAnswer.value = null
+        val answer = linkAnswer.value?.second
+        shortLink.value = service?.let { ShortLinkState(it, linkStep(input, answer)) }
+        // Gia' letto: tornando sulla schermata il servizio non si contatta di nuovo.
+        val toRead = input.allowed && input.visible && !input.session.typed && answer == null
+        if (link != null && service != null && toRead) {
+            delay(SEARCH_DEBOUNCE_MILLIS)
+            useAnswer(input, link, service, shortLinkExpander.expand(link))
+        }
+    }
+
+    private fun linkStep(input: LinkInput, answer: PlaceReading?): ShortLinkStep = when {
+        !input.allowed && input.session.declined -> ShortLinkStep.UNREAD
+        input.session.typed && answer == null -> ShortLinkStep.TYPED
+        !input.allowed -> ShortLinkStep.ASK
+        answer == PlaceReading.Unreadable -> ShortLinkStep.FAILED
+        else -> ShortLinkStep.READING
+    }
+
+    // La risposta si ricorda solo dopo l'ultima sospensione: se la lettura si annulla prima, il link si legge di nuovo.
+    private suspend fun useAnswer(input: LinkInput, link: PlaceReading.ShortLink, service: ShortLinkService, reading: PlaceReading) {
+        val ids = regionRepository.observeInstalled().first().map { it.regionId }
+        val shared = (reading as? PlaceReading.Coordinates)?.takeIf { link.url == sharedLink && ids.isNotEmpty() }?.let { placeOf(it, ids) }
+        if (input != linkInput()) return
+        when {
+            // Senza rete non si ricorda niente: tornando sulla schermata si riprova.
+            reading is PlaceReading.ShortLink -> shortLink.value = ShortLinkState(service, ShortLinkStep.UNREAD)
+            reading is PlaceReading.Search -> _query.value = reading.text
+            shared != null && link.url == sharedLink -> setDestination(shared)
+            else -> {
+                linkAnswer.value = link to reading
+                if (reading == PlaceReading.Unreadable) shortLink.value = ShortLinkState(service, ShortLinkStep.FAILED)
+            }
+        }
+    }
+
+    private fun linkInput() =
+        LinkInput(_query.value, _searching.value, navigationPreferences.readShortLinks.value, searchVisible.value, linkSession.value)
+
+    private suspend fun placeOf(reading: PlaceReading.Coordinates, ids: List<String>) = NavigationPlace(
+        reading.name ?: coordinatesText(reading.latitude, reading.longitude), reading.latitude, reading.longitude,
+        regionFor(reading.point, regionId.value, ids),
+    )
 
     private suspend fun PlaceReading.Coordinates.toResult(current: String?, regions: Map<String, String>): PlannerResult {
         val regionId = regionFor(point, current, regions.keys)
@@ -837,4 +950,18 @@ class NavigationPlannerViewModel @Inject constructor(
     }
 }
 
-private data class SearchInput(val text: String, val current: String?, val regions: Map<String, String>)
+// Una ricerca aperta: [id] cambia a ogni apertura, cosi' lo stesso link condiviso di nuovo si legge di nuovo. [typed]: il
+// link e' scritto a mano e aspetta il tasto Cerca.
+private data class LinkSession(val id: Int = 0, val declined: Boolean = false, val typed: Boolean = false)
+
+private data class LinkInput(val text: String, val searching: PlannerField?, val allowed: Boolean, val visible: Boolean, val session: LinkSession)
+
+private data class SearchInput(
+    val text: String,
+    val current: String?,
+    val regions: Map<String, String>,
+    val answer: Pair<PlaceReading.ShortLink, PlaceReading>?,
+)
+
+// [readLink]: il testo, se e' un link breve e [places] viene dalla sua risposta.
+private data class SearchResults(val places: List<PlannerResult> = emptyList(), val readLink: String? = null)

@@ -8,12 +8,15 @@ import com.pockettravel.core.data.testing.FakeAddressSearchRepository
 import com.pockettravel.core.data.testing.FakeRegionRepository
 import com.pockettravel.core.data.testing.InMemoryPreferencesFactory
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -190,6 +193,21 @@ class NavigationPlannerSearchTest : NavigationPlannerTestBase() {
 
         assertEquals(30, settled(viewModel.uiState).results.size)
         assertEquals(10, settled(viewModel.uiState).results.count { it.isAddress })
+    }
+
+    @Test
+    fun `il campo di ricerca ha subito il testo scritto, senza aspettare lo stato`() = runTest {
+        // Sul telefono lo stato arriva dopo: qui Main mette in coda, invece di eseguire subito come negli altri test.
+        Dispatchers.setMain(StandardTestDispatcher(testScheduler))
+        val viewModel = viewModel()
+        runCurrent()
+
+        viewModel.searchDestination("museo")
+        assertEquals("museo", viewModel.query.value)
+        viewModel.setQuery("musei")
+        assertEquals("musei", viewModel.query.value)
+        viewModel.cancelSearch()
+        assertEquals("", viewModel.query.value)
     }
 
     @Test

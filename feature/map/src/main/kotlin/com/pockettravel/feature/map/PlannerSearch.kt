@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -16,6 +17,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -28,7 +30,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import com.pockettravel.core.ui.AppIcons
@@ -45,10 +50,12 @@ internal fun PlannerSearch(
     recents: List<NavigationPlace>,
     favorites: List<NavigationPlace>,
     onQueryChange: (String) -> Unit,
+    onSubmit: () -> Unit,
     onBack: () -> Unit,
     onUseMyPosition: () -> Unit,
     onChoose: (NavigationPlace) -> Unit,
     onRemoveFavorite: (NavigationPlace) -> Unit,
+    shortLink: ShortLinkState?,
 ) {
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
@@ -80,7 +87,7 @@ internal fun PlannerSearch(
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = {}),
+                keyboardActions = KeyboardActions(onSearch = { onSubmit() }),
                 colors = TextFieldDefaults.colors(
                     focusedContainerColor = Color.Transparent,
                     unfocusedContainerColor = Color.Transparent,
@@ -119,14 +126,13 @@ internal fun PlannerSearch(
                             modifier = Modifier.clickable { onChoose(place) },
                         )
                     }
-                } else if (results.isEmpty()) {
+                } else if (shortLink != null || results.isEmpty()) {
                     item {
                         Text(
-                            // Un link abbreviato non si legge senza rete: il messaggio dice cosa fare, non "nessun posto".
-                            stringResource(if (readPlace(query) == PlaceReading.ShortLink) R.string.planner_short_link else R.string.planner_no_results),
+                            noResultsText(query, shortLink),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(Spacing.l),
+                            modifier = Modifier.padding(Spacing.l).semantics { liveRegion = LiveRegionMode.Polite },
                         )
                     }
                 } else {
@@ -135,6 +141,31 @@ internal fun PlannerSearch(
             }
         }
     }
+}
+
+// Un link breve non letto dice cosa fare, non "nessun posto".
+@Composable
+private fun noResultsText(query: String, shortLink: ShortLinkState?): String = when {
+    shortLink?.step == ShortLinkStep.TYPED -> stringResource(R.string.planner_short_link_typed)
+    shortLink?.step == ShortLinkStep.READING -> stringResource(R.string.planner_short_link_reading, shortLink.service.displayName)
+    shortLink?.step == ShortLinkStep.FAILED -> stringResource(R.string.planner_short_link_failed)
+    shortLink != null -> stringResource(R.string.planner_short_link)
+    // HERE con il solo id del posto: non si legge neanche con la rete.
+    readPlace(query).let { it is PlaceReading.ShortLink && it.service == null } ->
+        stringResource(R.string.planner_short_link_failed)
+    else -> stringResource(R.string.planner_no_results)
+}
+
+/** Consenso al primo link breve: dice quale servizio si contatta e che cosa riceve. */
+@Composable
+internal fun ShortLinkConsentDialog(service: ShortLinkService, onAllow: () -> Unit, onDecline: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDecline,
+        title = { Text(stringResource(R.string.planner_short_link_consent_title)) },
+        text = { Text(stringResource(R.string.planner_short_link_consent_text, service.displayName)) },
+        confirmButton = { TextButton(onClick = onAllow) { Text(stringResource(R.string.planner_short_link_allow)) } },
+        dismissButton = { TextButton(onClick = onDecline) { Text(stringResource(R.string.planner_short_link_decline)) } },
+    )
 }
 
 @Composable

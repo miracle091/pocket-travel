@@ -125,6 +125,13 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
                 checked = state.voiceGuidance,
                 onCheckedChange = viewModel::setVoiceGuidance,
             )
+            SwitchItem(
+                icon = ImageVector.vectorResource(UiR.drawable.ms_public),
+                title = stringResource(R.string.settings_read_short_links),
+                subtitle = stringResource(R.string.settings_read_short_links_subtitle),
+                checked = state.readShortLinks,
+                onCheckedChange = viewModel::setReadShortLinks,
+            )
             SettingsItem(ImageVector.vectorResource(UiR.drawable.ms_filter_list), stringResource(R.string.settings_route_options), routeAvoidSummary(state.avoid)) {
                 showRouteOptions = true
             }
