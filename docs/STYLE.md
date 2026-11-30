@@ -290,6 +290,16 @@ risposte finché i modelli non vengono riaddestrati. Restano come sono, salvo er
 | Livello di una vaccinazione non obbligatoria (altrove "consigliato" resta) | raccomandata | recommended |
 | Scalo aereo nelle regole delle vaccinazioni | scalo | stopover |
 | Domande proposte sotto l'ultima risposta dell'assistente, su argomenti della guida che la risposta non ha citato | domande suggerite ("Firenze: dove si mangia?") | suggested questions ("Florence: where can I eat?") |
+| Sito del progetto su GitHub Pages | sito | website |
+| Pagina principale del sito in una lingua | home | home page |
+| Istruzioni per chi usa l'app, sul sito ("guida" da sola è il testo di Wikivoyage) | guida all'uso | user guide |
+| Pagina del sito con le risposte alle domande più comuni | domande frequenti | FAQ |
+| Pagina del sito su dati personali e funzioni senza rete | Privacy e uso offline | Privacy and offline use |
+| Pagina del sito sull'origine dei dati e le loro licenze | Fonti e licenze | Sources and licenses |
+| Sezione del sito che spiega il perché delle scelte del progetto | Scelte tecniche | Technical choices |
+| Pagina del sito con le regioni e il loro stato (pubblicata o mancante) | Regioni pubblicate | Published regions |
+| Pulsante del sito e badge dei README che aggiungono l'app a Obtainium | Installa con Obtainium | Install with Obtainium |
+| Collegamento al filmato intero dell'app, sotto le animazioni | Video completo | Full video |
 
 "Paese" resta per i paesi del mondo che non si scaricano: nazionalità, partenza e destinazione delle vaccinazioni
 ("Paese di partenza", "del tuo paese").
