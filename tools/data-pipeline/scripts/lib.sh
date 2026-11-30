@@ -240,6 +240,16 @@ without_empty_tiles() {
     | map(select(. as $t | any($empty[]; . == $t) | not))'
 }
 
+# lost_extracts <pubblicati> <scelti>: stampa gli estratti Geofabrik (id separati da spazi, come poi.extracts) che sono
+# tra i pubblicati ma non tra gli scelti; niente se i pubblicati sono vuoti.
+lost_extracts() {
+  local id lost=""
+  for id in $1; do
+    case " $2 " in *" $id "*) ;; *) lost="$lost $id" ;; esac
+  done
+  echo "${lost# }"
+}
+
 # User-Agent descrittivo della pipeline: richiesto dalla policy di Wikimedia; senza, overpass-api.de
 # risponde 406 (visto il 2026-09-25).
 PIPELINE_USER_AGENT="PocketTravelDataPipeline/1.0 (https://github.com/miracle091/pocket-travel)"

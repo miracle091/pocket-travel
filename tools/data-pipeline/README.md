@@ -140,6 +140,11 @@ run ha aggiunto file; gli estratti interi e i file `.part` restano fuori, e oltr
 non si salva nulla (il limite del repository è 10 GB, condivisi con Gradle, dump e traduzioni). Le copie superate le
 toglie il job stesso.
 
+- Il campo `poi.extracts` del catalogo elenca gli estratti usati per i POI della regione. Se uno di quelli pubblicati
+  non viene più scelto, `build-region.sh` stampa un `::warning::` e la pubblicazione continua; il riepilogo dello shard
+  ripete regione ed estratti. Geofabrik può aver diviso l'estratto in altri più piccoli, e allora i POI restano tutti;
+  altrimenti una parte della regione resta senza POI. Dopo la pubblicazione il confronto si fa con il nuovo elenco,
+  quindi l'avviso non si ripete. Le voci senza il campo non danno avvisi; con Overpass resta l'elenco pubblicato.
 - Se gli estratti non sono usabili, i POI vengono da Overpass, tile per tile. `geofabrik_pois.py --overpass` applica
   confine e sorelle sul nodo o sul `<center>` di Overpass, che per le vie aperte e le aree a C non è il punto
   sull'oggetto. La voce resta quindi senza `poi.borderRule` e `poi.scope`, e la run successiva rigenera i POI dagli

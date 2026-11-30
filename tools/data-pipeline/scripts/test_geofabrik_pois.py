@@ -1253,5 +1253,22 @@ class ProvaIndirizziTest(unittest.TestCase):
             self.assertEqual("DNS: [Errno -2] Name or service not known", geofabrik_pois.prova_indirizzi("http://d.example/x"))
 
 
+class EstrattiUsatiTest(unittest.TestCase):
+    def test_scrive_gli_id_degli_estratti_scelti_in_ordine(self):
+        with tempfile.TemporaryDirectory() as d:
+            index, usati = os.path.join(d, "index.json"), os.path.join(d, "estratti.txt")
+            with open(index, "w", encoding="utf-8") as f:
+                json.dump({"features": [quadrato("volga", 10, 0, 20, 10), quadrato("centro", 0, 0, 10, 10)]}, f)
+            argv = ["geofabrik_pois.py", "--bbox=5,2,15,8", "--out", os.path.join(d, "poi.xml"), "--cache", d,
+                    "--index", index, "--estratti", usati]
+            # Si ferma prima dei download: qui conta solo il file con la scelta.
+            with mock.patch.object(sys, "argv", argv), mock.patch("builtins.print"), \
+                    mock.patch.object(geofabrik_pois, "estratti_ridotti", side_effect=OSError("stop")), \
+                    self.assertRaises(OSError):
+                geofabrik_pois.main()
+            with open(usati, encoding="utf-8") as f:
+                self.assertEqual("centro volga\n", f.read())
+
+
 if __name__ == "__main__":
     unittest.main()

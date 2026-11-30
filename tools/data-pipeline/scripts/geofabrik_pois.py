@@ -2,7 +2,7 @@
 """POI di una regione dagli estratti Geofabrik, nello stesso XML che build-region.sh riceve da Overpass.
 
 Uso: geofabrik_pois.py --bbox=minLon,minLat,maxLon,maxLat [--iso=XX] [--border confine.geojson] --out poi.osm.xml --cache DIR
-     [--id ID --sibling ID:minLon,minLat,maxLon,maxLat ...] [--user-agent UA] [--index FILE]
+     [--id ID --sibling ID:minLon,minLat,maxLon,maxLat ...] [--user-agent UA] [--index FILE] [--estratti FILE]
      geofabrik_pois.py --bbox=... [--border confine.geojson] [--id ID --sibling ...] --out poi.osm.xml --overpass chunk.osm.xml ...
 
 Con --overpass (ripiego di build-region.sh quando gli estratti non sono usabili) filtra i file XML di Overpass con le
@@ -1047,6 +1047,7 @@ def main():
     parser.add_argument("--sibling", action="append", default=[], metavar="ID:minLon,minLat,maxLon,maxLat",
                         help="regione sullo stesso confine con il rettangolo sovrapposto (ripetibile): i POI della "
                              "sovrapposizione restano solo nella regione con il centro del rettangolo piu' vicino")
+    parser.add_argument("--estratti", metavar="FILE", help="scrive qui gli id degli estratti scelti, in ordine e separati da spazi")
     parser.add_argument("--index", help="index-v1.json locale, usato al posto di quello scaricato in --cache (opzione manuale, non usata da build-region.sh)")
     args = parser.parse_args()
     bbox = tuple(float(v) for v in args.bbox.split(","))
@@ -1080,6 +1081,9 @@ def main():
     if not extracts:
         sys.exit("nessun estratto Geofabrik tocca il bbox")
     print(f"-- geofabrik: {len(extracts)} estratti per il bbox: {' '.join(cid for cid, _ in extracts)}", flush=True)
+    if args.estratti:
+        with open(args.estratti, "w", encoding="utf-8") as f:
+            f.write(" ".join(sorted(cid for cid, _ in extracts)) + "\n")
 
     ridotti = estratti_ridotti(extracts, args.cache, args.user_agent)
     with tempfile.TemporaryDirectory() as tmp:

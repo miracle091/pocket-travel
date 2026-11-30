@@ -21,7 +21,11 @@ out="$9"
 echo "${GH_TOKEN-unset}" > "$FAKE_BEHAVIOR/token-$region"
 mode="$(cat "$FAKE_BEHAVIOR/$region" 2>/dev/null || echo ok)"
 case "$mode" in
+  lost*) printf '%s\\t%s\\n' "$region" "nord-ovest" >> "$LOST_EXTRACTS_FILE" ;;
+esac
+case "$mode" in
   exit:*) exit "${mode#exit:}" ;;
+  lost-exit:*) exit "${mode#lost-exit:}" ;;
 esac
 mkdir -p "$out"
 echo dati > "$out/poi.db.xz"
@@ -121,6 +125,20 @@ class BuildShardTest(unittest.TestCase):
         self.assertTrue((self.fragments / "bbb.json").exists() and (self.fragments / "ccc.json").exists())
         self.assertEqual("true", out["has_fragments"])
         self.assertIn("- aaa: frammento di catalogo non prodotto", summary)
+
+    def test_estratti_non_piu_scelti_nel_riepilogo_anche_se_la_regione_fallisce(self):
+        proc, _, summary = self.build("aaa,bbb,ccc", {"aaa": "lost", "bbb": "lost-exit:1"})
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        self.assertIn("- aaa: nord-ovest", summary)
+        self.assertIn("- bbb: nord-ovest", summary)
+        self.assertNotIn("- ccc", summary)
+        self.assertEqual(["bbb\tbuild-region.sh uscito con 1"], self.lines("failed-0.txt"))
+
+    def test_con_estratti_non_piu_scelti_il_riepilogo_non_dice_nessun_problema(self):
+        proc, _, summary = self.build("aaa", {"aaa": "lost"})
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        self.assertIn("- aaa: nord-ovest", summary)
+        self.assertNotIn("Nessun problema.", summary)
 
     def test_nessuna_regione_riuscita_e_un_errore(self):
         proc, out, summary = self.build("aaa", {"aaa": "no-fragment"})

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Test delle funzioni shell di lib.sh usate da build-region.sh: without_empty_tiles (tile .rd5 vuote registrate in
 routing.emptyTiles, escluse dal confronto con il catalogo pubblicato, cosi' una regione invariata non si rigenera a
-ogni run). Richiede bash e jq.
+ogni run), lost_extracts (estratti Geofabrik non piu' scelti). Richiede bash e jq.
 
 Uso: python test_build_shell_helpers.py
 """
@@ -69,6 +69,29 @@ class WikiPageUrlTest(unittest.TestCase):
     def test_caratteri_che_rompono_l_url(self):
         self.assertEqual("https://en.wikivoyage.org/wiki/A%3FB%23C%25D%22E%5EF%7CG", self.url('A?B#C%D"E^F|G'))
         self.assertEqual("https://en.wikivoyage.org/wiki/X%5CY", self.url("X" + chr(92) + "Y"))
+
+
+@unittest.skipUnless(fx.BASH, "serve bash")
+class LostExtractsTest(unittest.TestCase):
+    def lost(self, published, chosen):
+        # Con le opzioni di build-region.sh: la funzione non deve far uscire lo script.
+        proc = subprocess.run([fx.BASH, "-c", f'set -euo pipefail; source "{LIB}"; lost_extracts "$1" "$2"', "_", published, chosen],
+                              capture_output=True, text=True)
+        self.assertEqual(0, proc.returncode, proc.stderr)
+        return proc.stdout.strip()
+
+    def test_estratti_pubblicati_che_mancano_dalla_scelta(self):
+        self.assertEqual("northwestern-fed-district",
+                         self.lost("central-fed-district northwestern-fed-district", "central-fed-district volga-fed-district"))
+        self.assertEqual("a us/alaska", self.lost("a b us/alaska", "b"))
+
+    def test_un_id_contenuto_in_un_altro_non_basta(self):
+        self.assertEqual("guinea", self.lost("guinea", "guinea-bissau equatorial-guinea"))
+
+    def test_niente_da_segnalare(self):
+        self.assertEqual("", self.lost("a b", "b a c"))
+        # Voci pubblicate senza poi.extracts.
+        self.assertEqual("", self.lost("", "a"))
 
 
 if __name__ == "__main__":

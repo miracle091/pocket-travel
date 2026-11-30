@@ -793,14 +793,29 @@ overpass_post() {
 [ -n "$BORDER_CHECKED" ] || find_border
 
 GEOFABRIK_XML=""
+# Estratti usati per i POI, in manifest.json come poi.extracts. Con Overpass resta l'elenco pubblicato: senza, la run
+# dopo non saprebbe piu' quali estratti usava la regione.
+PUBLISHED_POI_EXTRACTS="$(printf '%s' "${PUBLISHED_REGION:-}" | jq -r '.poi.extracts // ""' 2>/dev/null || true)"
+POI_EXTRACTS="$PUBLISHED_POI_EXTRACTS"
 SIBLING_ARGS=()
 for sibling in $POI_SCOPE; do [ "${sibling%%:*}" = "$REGION_ID" ] || SIBLING_ARGS+=(--sibling "$sibling"); done
 [ -z "$POI_SCOPE" ] || SIBLING_ARGS+=(--id "$REGION_ID")
 if [ "${GEOFABRIK_POI:-true}" = "true" ] && command -v osmium >/dev/null; then
   echo "-- POI dagli estratti Geofabrik..."
   if python3 "$SCRIPT_DIR/geofabrik_pois.py" --bbox="$MIN_LON,$MIN_LAT,$MAX_LON,$MAX_LAT" --iso="$REGION_ISO" ${BORDER_FILE:+--border "$BORDER_FILE"} ${SIBLING_ARGS[@]+"${SIBLING_ARGS[@]}"} \
-    --out "$WORKDIR/poi-geofabrik.osm.xml" --cache "${GEOFABRIK_CACHE:-$WORKDIR/geofabrik}" --user-agent "$PIPELINE_USER_AGENT"; then
+    --out "$WORKDIR/poi-geofabrik.osm.xml" --cache "${GEOFABRIK_CACHE:-$WORKDIR/geofabrik}" --user-agent "$PIPELINE_USER_AGENT" \
+    --estratti "$WORKDIR/estratti.txt"; then
     GEOFABRIK_XML="$WORKDIR/poi-geofabrik.osm.xml"
+    POI_EXTRACTS="$(tr -d '\r\n' < "$WORKDIR/estratti.txt")"
+    # Solo un avviso: Geofabrik a volte divide un estratto in altri piu' piccoli, e i POI restano tutti. Ma quando
+    # northwestern-fed-district e' uscito dalla scelta (2026-11), tre regioni russe hanno pubblicato l'1-2% di POI in
+    # meno, troppo poco per il controllo sulla meta' di generatePoi. Prima di quel controllo, cosi' l'avviso c'e' anche
+    # se la regione fallisce. LOST_EXTRACTS_FILE (facoltativo): build-shard.sh lo riporta nel riepilogo della run.
+    LOST_EXTRACTS="$(lost_extracts "$PUBLISHED_POI_EXTRACTS" "$POI_EXTRACTS")"
+    if [ -n "$LOST_EXTRACTS" ]; then
+      echo "::warning::$REGION_ID: estratti Geofabrik usati per i POI pubblicati e non piu' scelti: $LOST_EXTRACTS (ora: $POI_EXTRACTS)"
+      [ -z "${LOST_EXTRACTS_FILE:-}" ] || printf '%s\t%s\n' "$REGION_ID" "$LOST_EXTRACTS" >> "$LOST_EXTRACTS_FILE"
+    fi
   else
     # Avviso nel riepilogo della run, non solo nel log: dal 2026-10-11 un poligono vuoto nell'indice di Geofabrik ha
     # mandato tutte le regioni su Overpass, che con tre shard insieme rifiuta le richieste e lascia regioni senza POI.
@@ -1013,9 +1028,10 @@ if [ "$POI_ONLY" = "true" ]; then
       # conteggio (assenti nelle voci piu' vecchie), altrimenti ogni run li rigenera.
       if [ "$key" = "poi" ]; then
         jq -c --argjson count "$POI_COUNT" --argjson border "$POI_BORDER" --argjson borderRelation "${BORDER_RELATION:-null}" \
-          --argjson borderRule "$POI_BORDER_RULE_JSON" --argjson scope "$POI_SCOPE_JSON" \
+          --argjson borderRule "$POI_BORDER_RULE_JSON" --argjson scope "$POI_SCOPE_JSON" --arg extracts "$POI_EXTRACTS" \
           '.regions |= map(.poi.count = $count | .poi.border = $border | .poi.borderRelation = $borderRelation | .poi.borderRule = $borderRule
-            | del(.poi.partial) | if $scope then .poi.scope = $scope else del(.poi.scope) end)' \
+            | del(.poi.partial) | (if $scope then .poi.scope = $scope else del(.poi.scope) end)
+            | if $extracts != "" then .poi.extracts = $extracts else . end)' \
           "$MANIFEST_FRAGMENT" > "$WORKDIR/fragment.json"
         mv "$WORKDIR/fragment.json" "$MANIFEST_FRAGMENT"
       fi
@@ -1023,10 +1039,11 @@ if [ "$POI_ONLY" = "true" ]; then
     fi
     jq -c --arg key "$key" --arg version "$VERSION" --arg name "$name" --arg url "$url" \
       --argjson size "$(wc -c < "$file" | tr -d ' ')" --arg hash "$hash" --argjson xz "$(xz_entry "$file" "$url")" --argjson count "$POI_COUNT" --argjson border "$POI_BORDER" --argjson borderRelation "${BORDER_RELATION:-null}" \
-      --argjson borderRule "$POI_BORDER_RULE_JSON" --argjson scope "$POI_SCOPE_JSON" '
+      --argjson borderRule "$POI_BORDER_RULE_JSON" --argjson scope "$POI_SCOPE_JSON" --arg extracts "$POI_EXTRACTS" '
       .regions |= map(.[$key] = {version: $version, file: {name: $name, url: $url, sizeBytes: $size, sha256: $hash}, fileXz: $xz}
         + (if $key == "poi" then {count: $count, border: $border, borderRelation: $borderRelation, borderRule: $borderRule}
-          + (if $scope then {scope: $scope} else {} end) else {} end))' \
+          + (if $scope then {scope: $scope} else {} end)
+          + (if $extracts != "" then {extracts: $extracts} else {} end) else {} end))' \
       "$MANIFEST_FRAGMENT" > "$WORKDIR/fragment.json"
     mv "$WORKDIR/fragment.json" "$MANIFEST_FRAGMENT"
   }
@@ -1108,14 +1125,16 @@ POI_XZ="$(xz_entry "$POI_DB" "$POI_DB_URL")"
 POI_EXTRA_XZ="null"
 [ -f "$POI_EXTRA_DB" ] && POI_EXTRA_XZ="$(xz_entry "$POI_EXTRA_DB" "$POI_EXTRA_DB_URL")"
 # border: POI tagliati su un confine OSM; borderRelation: la relazione (nazione o suddivisione); borderRule: la regola
-# del taglio (POI_BORDER_RULE); scope: le regioni sorelle (POI_SCOPE), assente senza. Il controllo del conteggio sopra
+# del taglio (POI_BORDER_RULE); scope: le regioni sorelle (POI_SCOPE), assente senza; extracts: gli estratti Geofabrik
+# (POI_EXTRACTS), assente se la regione ha usato solo Overpass. Il controllo del conteggio sopra
 # e la rigenerazione anticipata confrontano solo pacchetti tagliati sulla stessa relazione, con le stesse sorelle.
 jq -c --argjson xz "$POI_XZ" --argjson extraXz "$POI_EXTRA_XZ" --argjson count "$POI_COUNT" --argjson border "$POI_BORDER" \
   --argjson borderRelation "${BORDER_RELATION:-null}" --argjson borderRule "$POI_BORDER_RULE_JSON" --argjson scope "$POI_SCOPE_JSON" \
-  --argjson partial "$([ "$FAILED_CHUNKS" -gt 0 ] && echo true || echo false)" \
+  --arg extracts "$POI_EXTRACTS" --argjson partial "$([ "$FAILED_CHUNKS" -gt 0 ] && echo true || echo false)" \
   '.regions |= map(.poi.fileXz = $xz | .poi.count = $count | .poi.border = $border | .poi.borderRelation = $borderRelation | .poi.borderRule = $borderRule
     | (if $partial then .poi.partial = true else del(.poi.partial) end)
-    | (if $scope then .poi.scope = $scope else del(.poi.scope) end) | if .poiExtra and $extraXz then .poiExtra.fileXz = $extraXz else . end)' \
+    | (if $scope then .poi.scope = $scope else del(.poi.scope) end)
+    | (if $extracts != "" then .poi.extracts = $extracts else . end) | if .poiExtra and $extraXz then .poiExtra.fileXz = $extraXz else . end)' \
   "$MANIFEST_FRAGMENT" > "$WORKDIR/fragment.json"
 mv "$WORKDIR/fragment.json" "$MANIFEST_FRAGMENT"
 # Tile senza strade nel rettangolo (vedi fetch_rd5): l'app le ignora, la prossima run le riconosce e non rigenera.

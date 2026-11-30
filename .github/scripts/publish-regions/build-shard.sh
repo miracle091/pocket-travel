@@ -132,6 +132,10 @@ fail_region() {
   rm -rf "${OUTPUT_ROOT:?}/$1"
   echo "::endgroup::"
 }
+# Estratti Geofabrik usati per i POI pubblicati e non piu' scelti (build-region.sh, righe regionId<TAB>estratti): nel
+# riepilogo oltre che come ::warning::, perche' GitHub mostra solo i primi avvisi di ogni passo.
+export LOST_EXTRACTS_FILE="$RUNNER_TEMP/lost-extracts.tsv"
+: > "$LOST_EXTRACTS_FILE"
 IFS=',' read -ra SHARD_REGIONS <<< "$SELECTED"
 # Coda della quota adattiva ("id:secondi stimati", vedi il job plan): dopo le regioni del giorno,
 # ognuna solo se la sua stima ci sta ancora nel budget; quelle che non ci stanno non si rimandano.
@@ -406,8 +410,13 @@ fi
     echo "Regioni fallite (non pubblicate, riprovate una volta dalla continuazione):"
     for i in "${!FAILED_REGIONS[@]}"; do echo "- ${FAILED_REGIONS[$i]}: ${FAILED_REASONS[$i]}"; done
     echo
-  elif [ "${#DEFERRED_REGIONS[@]}" -eq 0 ]; then
+  elif [ "${#DEFERRED_REGIONS[@]}" -eq 0 ] && [ ! -s "$LOST_EXTRACTS_FILE" ]; then
     echo "Nessun problema."
+  fi
+  if [ -s "$LOST_EXTRACTS_FILE" ]; then
+    echo "Estratti Geofabrik usati per i POI pubblicati e non più scelti (controllare se altri estratti coprono la stessa zona):"
+    while IFS=$'\t' read -r id lost; do echo "- $id: $lost"; done < "$LOST_EXTRACTS_FILE"
+    echo
   fi
   if [ "${#DEFERRED_REGIONS[@]}" -gt 0 ]; then
     echo "Regioni rimandate (budget di ${TIME_BUDGET_MINUTES} min superato, rilanciate dalla continuazione): ${DEFERRED_REGIONS[*]}"
