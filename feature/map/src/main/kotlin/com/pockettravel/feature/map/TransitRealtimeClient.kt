@@ -4,18 +4,15 @@ import com.pockettravel.core.data.IoDispatcher
 import com.pockettravel.core.data.RealtimeFeed
 import com.pockettravel.core.data.decodeTripUpdates
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.ByteArrayOutputStream
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.InterruptedIOException
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
@@ -38,7 +35,7 @@ class HttpTransitRealtimeClient @Inject constructor(
     // Tetto per chiamata: con una rete lenta il tabellone non aspetta un feed di minuti fa.
     private val client = okHttpClient.newBuilder().callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS).build()
 
-    override suspend fun fetch(url: String): RealtimeDownload = withContext(ioDispatcher) {
+    override suspend fun fetch(url: String): RealtimeDownload {
         // Accept: Open Data Hub (STA) risponde in JSON senza application/x-protobuf, VBB risponde 406 senza */*. User-Agent
         // con il contatto: VBB lo chiede a chi legge il feed. Accept-Encoding esplicito: OkHttp non decomprime da solo e
         // si contano i byte arrivati davvero (Berlino: 2,25 MB invece di 9), che decidono ogni quanto riscaricare.
@@ -48,22 +45,16 @@ class HttpTransitRealtimeClient @Inject constructor(
             .header("User-Agent", REALTIME_USER_AGENT)
             .build()
         val call = client.newCall(request)
-        // execute() e le letture bloccano e non vedono la cancellazione: annullando la coroutine si annulla la chiamata, che
-        // fa fallire la lettura in corso (la sospensione registra il gestore subito, prima del blocco).
-        val canceller = launch(start = CoroutineStart.UNDISPATCHED) {
-            suspendCancellableCoroutine<Unit> { it.invokeOnCancellation { call.cancel() } }
-        }
-        try {
-            call.execute().use { response ->
+        // Anche qui il tempo massimo: quello di OkHttp non interrompe una richiesta DNS. Scaduto, e' un errore di rete.
+        return withTimeoutOrNull(TimeUnit.SECONDS.toMillis(CALL_TIMEOUT_SECONDS)) {
+            call.executeCancellable(ioDispatcher) { response ->
                 if (!response.isSuccessful) throw RealtimeHttpException(response.code)
                 val counted = CountingInputStream(response.body.byteStream())
                 val gzip = response.header("Content-Encoding").equals("gzip", ignoreCase = true)
-                val bytes = (if (gzip) GZIPInputStream(counted) else counted).use { readAtMost(this, it, MAX_REALTIME_BYTES) }
+                val bytes = (if (gzip) GZIPInputStream(counted) else counted).use { readAtMost(call, it, MAX_REALTIME_BYTES) }
                 RealtimeDownload(decodeTripUpdates(unwrapBase64Body(bytes)), counted.count)
             }
-        } finally {
-            canceller.cancel()
-        }
+        } ?: throw InterruptedIOException("timeout")
     }
 }
 
@@ -78,11 +69,11 @@ private class CountingInputStream(input: InputStream) : FilterInputStream(input)
 }
 
 // Lettura con un tetto: un feed piu' grande del previsto (o una risposta sbagliata) non riempie la memoria.
-private fun readAtMost(scope: CoroutineScope, input: InputStream, limit: Int): ByteArray {
+private fun readAtMost(call: Call, input: InputStream, limit: Int): ByteArray {
     val out = ByteArrayOutputStream()
     val buffer = ByteArray(BUFFER_BYTES)
     while (true) {
-        scope.ensureActive()
+        if (call.isCanceled()) throw IOException("Canceled")
         val n = input.read(buffer)
         if (n < 0) break
         out.write(buffer, 0, n)

@@ -6,6 +6,9 @@ Oltre alle categorie di Keep a Changelog, la sezione "Cambiamenti incompatibili"
 
 ## [Non rilasciato]
 
+### Corretto
+- Mappa: con un DNS che non risponde, il download dei ritardi dei mezzi pubblici si ferma appena si chiude il riquadro della fermata, e comunque entro 30 secondi.
+
 ## [0.15.0] - 2026-11-29
 
 ### Cambiamenti incompatibili
