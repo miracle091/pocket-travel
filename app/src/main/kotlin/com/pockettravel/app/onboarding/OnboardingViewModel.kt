@@ -33,7 +33,7 @@ class OnboardingViewModel @Inject constructor(
 
     fun complete() {
         onboardingStore.markCompleted()
-        // Anche con "Rivedi il tutorial": i suggerimenti delle schede tornano a comparire alla prima apertura.
+        // Anche con "Introduzione" in Altro: i suggerimenti delle schede tornano a comparire alla prima apertura.
         hintsReset.reset()
     }
 }

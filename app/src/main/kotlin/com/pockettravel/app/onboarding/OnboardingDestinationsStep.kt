@@ -64,7 +64,7 @@ import com.pockettravel.core.ui.Spacing
 import com.pockettravel.feature.map.proposesTransit
 
 /**
- * Passo "Scegli dove vai": nazioni consigliate (proprio paese e vicini), ricerca, piu' nazioni insieme e, per ciascuna,
+ * Passo "Scegli le nazioni da scaricare": nazioni consigliate (proprio paese e vicini), ricerca, piu' nazioni insieme e, per ciascuna,
  * i pacchetti da scaricare. Facoltativo. La selezione ([selection]) sta nel wizard: con "Avanti" i download partono in
  * background ([downloadSelection]) senza attendere la fine.
  */

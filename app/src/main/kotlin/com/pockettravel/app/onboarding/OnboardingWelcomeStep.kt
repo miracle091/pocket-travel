@@ -98,7 +98,7 @@ private fun OnboardingChip(selected: Boolean, onClick: () -> Unit, label: String
 }
 
 // Modi di spostarsi a scelta multipla, piu' "In sedia a rotelle" e "Percorsi di navigazione", che valgono con
-// qualsiasi modo (stesse preferenze della sezione "Come ti sposti" di Altro).
+// qualsiasi modo (stesse preferenze della sezione "Modi di spostarsi" di Altro).
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UsageModeChips(viewModel: OnboardingViewModel) {

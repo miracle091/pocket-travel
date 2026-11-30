@@ -2,6 +2,6 @@
     <string name="sources_title">Official sources</string>
     <string name="sources_external">External official websites: they require an internet connection</string>
     <string name="sources_national">From your country (%1$s)</string>
-    <string name="sources_national_none">No official sources available for your country yet: look for travel advice on your country\'s foreign ministry website</string>
+    <string name="sources_national_none">No official sources are available for your country yet. Look for travel advice on your country\'s foreign ministry website</string>
     <string name="sources_global">International</string>
 </resources>

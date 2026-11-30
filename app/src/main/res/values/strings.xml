@@ -7,7 +7,7 @@
     <string name="regions_search_clear">Cancella la ricerca</string>
     <string name="regions_search_empty_title">Nessuna nazione trovata</string>
     <string name="regions_search_empty_subtitle">Nessuna nazione corrisponde a \"%1$s\"</string>
-    <string name="regions_load_error">Impossibile contattare il catalogo delle nazioni. Riprova più tardi</string>
+    <string name="regions_load_error">Impossibile raggiungere il catalogo delle nazioni. Controlla la connessione o riprova più tardi</string>
     <string name="regions_retry">Riprova</string>
     <string name="regions_not_enough_space">Spazio insufficiente per scaricare questa regione</string>
     <string name="regions_delete_error">Impossibile eliminare i dati. Riprova</string>
@@ -26,9 +26,9 @@
     <string name="regions_update">Aggiorna</string>
     <string name="regions_update_region">Aggiorna (%1$s)</string>
     <string name="regions_delete_title">%1$s: eliminare tutti i contenuti?</string>
-    <string name="regions_delete_message">I contenuti scaricati per questa regione verranno rimossi dal dispositivo</string>
+    <string name="regions_delete_message">I contenuti scaricati della regione verranno eliminati dal dispositivo</string>
     <string name="regions_delete_all">Elimina tutto</string>
-    <string name="regions_replaced">Questa regione è ora divisa in regioni più piccole: scegli quali scaricare. Questa regione non riceve più aggiornamenti</string>
+    <string name="regions_replaced">Questa regione non riceve più aggiornamenti perché ora è divisa in regioni più piccole. Scegli quelle da scaricare</string>
     <string name="regions_replaced_choose">Scegli le regioni</string>
     <string name="regions_replaced_delete">Elimina</string>
     <string name="regions_packages">Contenuti (%1$s)</string>
@@ -56,7 +56,7 @@
     <string name="package_routing_car">Auto</string>
     <string name="package_routing_bike_foot">Bici e piedi</string>
     <string name="package_routing_all">Tutti</string>
-    <string name="package_routing_bike_foot_detail">Tutte le strade e i sentieri: è la rete stradale completa, che vale anche per l\'auto</string>
+    <string name="package_routing_bike_foot_detail">Rete stradale completa: tutte le strade e i sentieri, utilizzabile anche in auto</string>
     <string name="package_routing_all_detail">Tutte le strade e i sentieri, per ogni modo di spostarsi</string>
     <string name="package_routing_car_only_detail">Solo le strade percorribili in auto, circa il 40% di spazio in meno: nessun percorso a piedi o in bici</string>
     <string name="zone_row">Zona</string>
@@ -65,10 +65,10 @@
     <string name="zone_area">Solo una zona, circa %1$d × %2$d km</string>
     <string name="zone_choice_title">%1$s: tutta la regione o una zona?</string>
     <string name="zone_choice_title_country">%1$s: tutta la nazione o una zona?</string>
-    <string name="zone_choice_message">Questa regione è molto estesa. È possibile scaricare solo la zona necessaria: mappa, rete stradale e numeri civici di quella zona. Punti di interesse e guide coprono tutta la regione</string>
-    <string name="zone_choice_message_country">Questa nazione è molto estesa. È possibile scaricare solo la zona necessaria: mappa, rete stradale e numeri civici di quella zona. Punti di interesse e guide coprono tutta la nazione</string>
+    <string name="zone_choice_message">Questa regione è molto estesa. Mappa, rete stradale e numeri civici si possono scaricare per una sola zona. Punti di interesse e guide coprono sempre tutta la regione</string>
+    <string name="zone_choice_message_country">Questa nazione è molto estesa. Mappa, rete stradale e numeri civici si possono scaricare per una sola zona. Punti di interesse e guide coprono sempre tutta la nazione</string>
     <string name="zone_choice_pick">Scegli una zona</string>
-    <string name="zone_hint">La zona è l\'area di mappa visibile: si scarica solo quella, con rete stradale e numeri civici</string>
+    <string name="zone_hint">La zona corrisponde all\'area visibile della mappa: si scaricano mappa, rete stradale e numeri civici di quest\'area</string>
     <string name="zone_size">Circa %1$d × %2$d km</string>
     <string name="zone_use">Seleziona la zona</string>
     <string name="zone_download">Scarica questa zona</string>
@@ -99,9 +99,9 @@
     <string name="map_download">Scarica la mappa</string>
     <string name="map_unavailable">Il catalogo non offre più la mappa di questa nazione</string>
     <string name="map_preview_notice">Mappa d\'insieme: per il dettaglio delle strade e per calcolare i percorsi scarica la mappa e la rete stradale della regione</string>
-    <string name="map_missing_notice">Mappa non scaricata: scaricala per vedere strade e luoghi. Il calcolo dei percorsi richiede la mappa e la rete stradale scaricate</string>
-    <string name="regions_large_download_title">Download di grandi dimensioni</string>
-    <string name="regions_large_download_message">%1$s: %2$s da scaricare con la rete mobile. Continuare?</string>
+    <string name="map_missing_notice">Mappa non scaricata. Per vedere strade e luoghi, scarica la mappa. Per calcolare i percorsi serve anche la rete stradale</string>
+    <string name="regions_large_download_title">Scaricare con la rete mobile?</string>
+    <string name="regions_large_download_message">%1$s: %2$s da scaricare. Il download può consumare molto traffico dati</string>
     <string name="regions_large_download_map_message">La mappa può superare i 100 MB e il download usa la rete mobile. Continuare?</string>
     <string name="regions_large_download_confirm">Scarica</string>
     <string name="continent_other">Altro</string>
@@ -120,8 +120,8 @@
         <item quantity="many">%1$d nazioni</item>
         <item quantity="other">%1$d nazioni</item>
     </plurals>
-    <string name="continent_expanded">aperto</string>
-    <string name="continent_collapsed">chiuso</string>
+    <string name="continent_expanded">espanso</string>
+    <string name="continent_collapsed">compresso</string>
     <string name="continent_expand">Mostra le nazioni</string>
     <string name="continent_collapse">Nascondi le nazioni</string>
     <string name="country_regions_expand">Mostra le regioni</string>
@@ -180,9 +180,9 @@
     <string name="more_sources_subtitle">Ministeri, ambasciate e OMS</string>
     <string name="more_storage">Spazio di archiviazione</string>
     <string name="more_storage_subtitle">Nazioni e modelli IA scaricati</string>
-    <string name="more_tutorial">Rivedi il tutorial</string>
+    <string name="more_tutorial">Introduzione</string>
     <string name="more_tutorial_subtitle">Guida, Mappa, Navigatore e Documenti</string>
-    <string name="more_usage_mode">Come ti sposti</string>
+    <string name="more_usage_mode">Modi di spostarsi</string>
     <string name="more_nationality">Nazionalità</string>
     <string name="more_language">Lingua</string>
     <string name="onboarding_language_title">Lingua · Language</string>
@@ -207,8 +207,8 @@
     <string name="nav_documents">Documenti</string>
     <string name="nav_more">Altro</string>
     <string name="nav_navigator">Navigatore</string>
-    <string name="navigator_no_regions">Scarica una nazione per cercare destinazioni e navigare, anche tra più nazioni</string>
-    <string name="navigator_open_countries">Vai alle nazioni</string>
+    <string name="navigator_no_regions">Per cercare destinazioni e navigare, anche tra più nazioni, scarica almeno una nazione</string>
+    <string name="navigator_open_countries">Apri Nazioni</string>
     <string name="nav_guide">Guida</string>
     <string name="nav_map">Mappa</string>
     <string name="nav_navigation">Navigatore</string>
@@ -333,19 +333,19 @@
     <string name="licenses_note_vaccinations_france">Requisito polio d\'ingresso dell\'Egitto, dalla pagina Santé aggiornata il 21 settembre 2026, riformulato</string>
 
     <!-- Onboarding -->
-    <string name="onboarding_welcome_title">Pocket Travel ti dà il benvenuto</string>
-    <string name="onboarding_welcome_body">Guide di viaggio e mappe che funzionano anche senza connessione. Bastano tre scelte per iniziare</string>
-    <string name="onboarding_usage_mode_title">Come ti sposti?</string>
-    <string name="onboarding_usage_mode_body">Scelta multipla: la mappa e la rete stradale da scaricare si adattano alla scelta</string>
-    <string name="onboarding_nationality_title">Qual è la tua nazionalità?</string>
-    <string name="onboarding_nationality_body">Serve per mostrare nella guida ambasciate e consolati del proprio paese</string>
+    <string name="onboarding_welcome_title">Configurazione iniziale</string>
+    <string name="onboarding_welcome_body">Guide di viaggio e mappe utilizzabili anche senza connessione. La configurazione richiede tre scelte</string>
+    <string name="onboarding_usage_mode_title">Scegli i modi di spostarsi</string>
+    <string name="onboarding_usage_mode_body">È possibile sceglierne più di uno. La mappa e la rete stradale da scaricare si adattano alla scelta</string>
+    <string name="onboarding_nationality_title">Indica la nazionalità</string>
+    <string name="onboarding_nationality_body">La guida mostra ambasciate e consolati del paese scelto</string>
     <string name="onboarding_guides_title">Guide di tutte le nazioni</string>
     <string name="onboarding_guides_downloading">Download delle guide in corso…</string>
     <string name="onboarding_guides_done">Guide scaricate</string>
-    <string name="onboarding_region_title">Scegli dove vai</string>
-    <string name="onboarding_region_body">Facoltativo: il download delle nazioni scelte parte in background con Avanti. Le altre si aggiungono in seguito da Nazioni</string>
+    <string name="onboarding_region_title">Scegli le nazioni da scaricare</string>
+    <string name="onboarding_region_body">Passaggio facoltativo. Con Avanti le nazioni scelte si scaricano in background. Le altre si possono aggiungere in seguito dalla scheda Nazioni</string>
     <string name="onboarding_region_search">Cerca una nazione</string>
-    <string name="onboarding_region_recommended">Consigliate per te</string>
+    <string name="onboarding_region_recommended">In base al paese e vicine</string>
     <string name="onboarding_region_all">Tutte le nazioni</string>
     <string name="onboarding_region_installed">Già scaricata</string>
     <string name="onboarding_region_downloading">Download in corso…</string>
@@ -357,25 +357,25 @@
     <string name="onboarding_accessible">In sedia a rotelle</string>
     <string name="onboarding_directions">Percorsi di navigazione</string>
     <string name="onboarding_next_download">Scarica e continua</string>
-    <string name="onboarding_ready_title">Tutto pronto</string>
+    <string name="onboarding_ready_title">Configurazione completata</string>
     <string name="onboarding_ready_body">Riepilogo delle scelte, modificabili in qualsiasi momento da Altro</string>
     <string name="onboarding_ready_modes">Modi di spostarsi</string>
     <string name="onboarding_ready_countries">Nazioni</string>
-    <string name="onboarding_ready_countries_none">Nessun download avviato: le nazioni si aggiungono dalla scheda Nazioni</string>
+    <string name="onboarding_ready_countries_none">Nessun download avviato. Le nazioni si possono aggiungere dalla scheda Nazioni</string>
     <plurals name="onboarding_ready_countries_started">
         <item quantity="one">%1$d nazione in download in background</item>
         <item quantity="many">%1$d nazioni in download in background</item>
         <item quantity="other">%1$d nazioni in download in background</item>
     </plurals>
     <string name="onboarding_ready_ai_title">Assistente IA</string>
-    <string name="onboarding_ready_ai_body">Si attiva in Altro, Impostazioni, con un modello sul dispositivo o una chiave API</string>
+    <string name="onboarding_ready_ai_body">Si attiva in Altro → Impostazioni → Assistente IA, con un modello sul dispositivo o una chiave API</string>
     <!-- Suggerimenti mostrati la prima volta che si apre la scheda (ContextualHint). -->
     <string name="hint_ai_title">L\'assistente IA ha due motori</string>
-    <string name="hint_ai_body">\"Sul dispositivo\" funziona anche senza internet: un piccolo modello scaricato sul dispositivo (richiede almeno 3 GB di RAM) risponde usando la guida e le note personali. \"Online\" usa un servizio a scelta (ChatGPT, Mistral, Gemini o Claude) con una chiave API personale, che resta sul dispositivo</string>
-    <string name="hint_vault_title">I documenti restano al sicuro</string>
+    <string name="hint_ai_body">“Sul dispositivo” funziona senza connessione: un modello scaricato (almeno 3 GB di RAM) risponde in base alla guida e alle note personali. “Online” usa un servizio a scelta, per esempio ChatGPT, Mistral, Gemini o Claude, con una chiave API personale conservata solo sul dispositivo</string>
+    <string name="hint_vault_title">Documenti protetti dalla biometria</string>
     <string name="hint_vault_body">Passaporti, biglietti e altri documenti sono protetti dalla biometria e mai inviati fuori dal dispositivo</string>
-    <string name="hint_sources_title">Le fonti ufficiali si aprono online</string>
-    <string name="hint_sources_body">Ambasciate, ministeri e OMS si aprono in una scheda del browser e richiedono una connessione: l\'app non li salva mai offline, così restano sempre aggiornati</string>
+    <string name="hint_sources_title">Fonti ufficiali solo online</string>
+    <string name="hint_sources_body">Le pagine di ambasciate, ministeri e OMS si aprono nel browser e richiedono una connessione. L\'app non le salva offline, perché restino sempre aggiornate</string>
     <string name="onboarding_step">Passo %1$d di %2$d</string>
     <string name="onboarding_back">Indietro</string>
     <string name="onboarding_next">Avanti</string>
@@ -394,7 +394,7 @@
     <string name="settings_catalog">Catalogo</string>
     <string name="settings_catalog_official">Catalogo ufficiale di Pocket Travel</string>
     <string name="settings_catalog_custom">Catalogo personalizzato (%1$s)</string>
-    <string name="settings_catalog_body">Il catalogo indica le nazioni, le mappe e le guide che si possono scaricare. Chi pubblica i propri dati con la pipeline di Pocket Travel può indicare qui il suo catalogo e la chiave pubblica che ne verifica la firma. Il catalogo viene provato prima di essere usato; poi l\'app si riavvia</string>
+    <string name="settings_catalog_body">Il catalogo elenca le nazioni, le mappe e le guide scaricabili. Chi pubblica dati propri con la pipeline di Pocket Travel può indicare qui il catalogo e la chiave pubblica che ne verifica la firma. Il catalogo viene verificato prima dell\'uso, poi l\'app si riavvia</string>
     <string name="settings_catalog_warning">Usare solo un catalogo di cui ci si fida: decide quali dati scarica l\'app e ne riceve le richieste</string>
     <string name="settings_catalog_url">Indirizzo di manifest.json</string>
     <string name="settings_catalog_key">Chiave pubblica (base64)</string>
@@ -406,7 +406,7 @@
     <string name="settings_catalog_error_signature">La firma del catalogo non corrisponde alla chiave pubblica</string>
     <string name="settings_catalog_error_format">Il file firmato non è un catalogo di Pocket Travel</string>
     <string name="settings_stop_gps_on_arrival">Spegni il GPS all\'arrivo</string>
-    <string name="settings_stop_gps_on_arrival_subtitle">All\'arrivo a destinazione la navigazione si chiude da sola, anche con l\'app in background, per risparmiare batteria. Con l\'opzione disattivata, la navigazione resta attiva finché non viene chiusa</string>
+    <string name="settings_stop_gps_on_arrival_subtitle">A destinazione raggiunta la navigazione si chiude, anche con l\'app in background, per risparmiare batteria. Se l\'opzione è disattivata, la navigazione resta attiva fino alla chiusura manuale</string>
     <string name="settings_walking_haptics">Vibrazione a piedi</string>
     <string name="settings_walking_haptics_subtitle">Una vibrazione lunga per girare a sinistra, due brevi per la destra, una breve per le altre svolte e tre all\'arrivo, per seguire la navigazione senza guardare lo schermo</string>
     <string name="settings_voice_guidance">Guida vocale</string>

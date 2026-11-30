@@ -58,7 +58,7 @@
     <string name="poi_marina">Porti turistici</string>
     <string name="poi_airport">Aeroporti</string>
     <string name="poi_other">Altro</string>
-    <string name="weather_near_you">Vicino a te</string>
+    <string name="weather_near_you">Nelle vicinanze</string>
     <string name="weather_today">Oggi</string>
     <string name="weather_footer">%1$s · Dati meteo di Open-Meteo.com</string>
     <string name="weather_updated_today">Ultimo aggiornamento: %1$s</string>

@@ -42,7 +42,7 @@ import com.pockettravel.core.ui.AppIcons
 import com.pockettravel.core.ui.Spacing
 import com.pockettravel.core.ui.R as UiR
 
-// "Dove vuoi andare?": la barra a pillola in cima alla mappa, come la ricerca di Google Maps.
+// "Cerca una destinazione": la barra a pillola in cima alla mappa, come la ricerca di Google Maps.
 @Composable
 internal fun SearchPill(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(

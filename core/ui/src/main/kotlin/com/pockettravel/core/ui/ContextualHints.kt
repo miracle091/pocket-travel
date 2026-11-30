@@ -33,7 +33,7 @@ object ContextualHints {
 
     fun markSeen(factory: PreferencesFactory, hintId: String) = markSeen(factory.open(PREFS), hintId)
 
-    /** Rimostra tutti i suggerimenti alla prossima apertura delle schermate (Rivedi il tutorial). */
+    /** Rimostra tutti i suggerimenti alla prossima apertura delle schermate ("Introduzione" in Altro). */
     fun reset(factory: PreferencesFactory) = reset(factory.open(PREFS))
 
     internal fun isSeen(prefs: SharedPreferences, hintId: String): Boolean = prefs.getBoolean(hintId, false)

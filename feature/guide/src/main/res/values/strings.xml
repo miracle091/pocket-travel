@@ -74,8 +74,8 @@
         <item quantity="many">aereo (%d aeroporti)</item>
         <item quantity="other">aereo (%d aeroporti)</item>
     </plurals>
-    <string name="emergency_embassies_title">Ambasciate e consolati del tuo paese (%1$s)</string>
-    <string name="emergency_embassies_none">Nessuna ambasciata o consolato del tuo paese nei dati di questa regione: consulta il sito del ministero degli esteri del tuo paese</string>
+    <string name="emergency_embassies_title">Ambasciate e consolati (%1$s)</string>
+    <string name="emergency_embassies_none">I dati della regione non contengono ambasciate o consolati del paese di nazionalità. Consulta il sito del ministero degli esteri di quel paese</string>
     <string name="emergency_kind_embassy">Ambasciata</string>
     <string name="emergency_kind_consulate_general">Consolato generale</string>
     <string name="emergency_kind_consulate">Consolato</string>
@@ -91,7 +91,7 @@
     <string name="transit_excluded_tmb">TMB (metro e bus di Barcellona): la licenza vale solo per l\'app che la richiede e non ne consente la ridistribuzione</string>
     <string name="transit_excluded_idfm">Île-de-France Mobilités (metro, RER e bus di Parigi): la licenza (Licence Mobilités) richiede che chi riusa i dati si registri, condizione che un file pubblico non può rispettare</string>
     <string name="transit_excluded_tcl">TCL (rete di Lione): la licenza (Licence Mobilités) richiede che chi riusa i dati si registri, condizione che un file pubblico non può rispettare</string>
-    <string name="emergency_embassies_nearby">Vicino a te</string>
+    <string name="emergency_embassies_nearby">Nelle vicinanze</string>
     <string name="emergency_embassies_others">Nel resto della nazione</string>
     <string name="vacc_title">Vaccinazioni</string>
     <string name="vacc_screen_title">Vaccinazioni per il viaggio</string>
@@ -101,14 +101,14 @@
     <string name="vacc_card_required_exit">%1$s: certificato richiesto all\'uscita</string>
     <string name="vacc_card_more">Informazioni sulle vaccinazioni</string>
     <string name="vacc_choose_departure">Scegli un paese di partenza diverso dalla destinazione per vedere i risultati</string>
-    <string name="vacc_none_found">Nei dati dell\'app (verificati in data %1$s) nessun certificato risulta richiesto per questo viaggio. Non è una garanzia: verifica i requisiti</string>
-    <string name="vacc_none_found_no_date">Nei dati dell\'app nessun certificato risulta richiesto per questo viaggio. Non è una garanzia: verifica i requisiti</string>
+    <string name="vacc_none_found">Nei dati dell\'app, verificati in data %1$s, nessun certificato risulta richiesto per questo viaggio. Il risultato non è una garanzia: verifica i requisiti sulle fonti ufficiali</string>
+    <string name="vacc_none_found_no_date">Nei dati dell\'app nessun certificato risulta richiesto per questo viaggio. Il risultato non è una garanzia: verifica i requisiti sulle fonti ufficiali</string>
     <string name="vacc_disclaimer_title">Informazioni generali</string>
-    <string name="vacc_disclaimer">Gli obblighi possono cambiare velocemente: verifica sempre con l\'ambasciata e le fonti ufficiali degli Stati interessati</string>
+    <string name="vacc_disclaimer">Gli obblighi possono cambiare rapidamente. Verifica sempre con l\'ambasciata e con le fonti ufficiali dei paesi interessati</string>
     <string name="vacc_disclaimer_doctor">Consulta un medico dalle 4 alle 6 settimane prima di partire</string>
     <string name="vacc_links_italian">In italiano</string>
     <string name="vacc_links_english">In inglese</string>
-    <string name="vacc_stale">Dati sulla polio forse non aggiornati (%1$s)</string>
+    <string name="vacc_stale">I dati sulla polio potrebbero non essere aggiornati (%1$s)</string>
     <string name="vacc_stale_no_date">Dati sulla polio forse non aggiornati</string>
     <string name="vacc_from">Paese di partenza</string>
     <string name="vacc_to">Paese di destinazione</string>
@@ -127,9 +127,9 @@
     <string name="vacc_previous_collapse">Nascondi</string>
     <string name="vacc_add_country">Aggiungi un paese</string>
     <string name="vacc_remove_country">Rimuovi il paese (%1$s)</string>
-    <string name="vacc_child">Viaggi con un bambino sotto 1 anno?</string>
+    <string name="vacc_child">Bambino di età inferiore a 1 anno</string>
     <string name="vacc_child_months">Età del bambino (mesi)</string>
-    <string name="vacc_stay_4w">Vivi nel paese di partenza o ci resti più di 4 settimane?</string>
+    <string name="vacc_stay_4w">Residenza o soggiorno di oltre 4 settimane nel paese di partenza</string>
     <string name="vacc_hajj">Pellegrinaggio Hajj o Umrah</string>
     <string name="vacc_required">Obbligatorie</string>
     <string name="vacc_recommended">Raccomandate</string>

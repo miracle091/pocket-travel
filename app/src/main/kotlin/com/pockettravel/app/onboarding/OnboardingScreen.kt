@@ -69,7 +69,7 @@ import com.pockettravel.core.ui.Spacing
 import kotlinx.coroutines.launch
 
 /**
- * Primo avvio in tre passi: Benvenuto (lingua, modi di spostarsi, nazionalita'), Scegli dove vai (nazioni, con
+ * Primo avvio in tre passi: Benvenuto (lingua, modi di spostarsi, nazionalita'), Scegli le nazioni (nazioni, con
  * download in background) e Pronto (riepilogo). Una sola azione principale per passo.
  */
 @Composable

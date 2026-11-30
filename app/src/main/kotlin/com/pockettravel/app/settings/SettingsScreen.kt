@@ -194,7 +194,7 @@ fun SettingsScreen(onBack: () -> Unit, viewModel: SettingsViewModel = hiltViewMo
     }
 
     if (showRouteOptions) {
-        // Aperto per intero e scorrevole, come "Come ti sposti": cinque interruttori non stanno a mezza altezza.
+        // Aperto per intero e scorrevole, come "Modi di spostarsi": cinque interruttori non stanno a mezza altezza.
         ModalBottomSheet(onDismissRequest = { showRouteOptions = false }, sheetState = rememberExpandedSheetState()) {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = Spacing.l)) {
                 Text(

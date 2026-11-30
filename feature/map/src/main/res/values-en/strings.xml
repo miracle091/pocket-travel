@@ -164,7 +164,7 @@
     <string name="navigation_follow_road_signs">always follow the road signs</string>
     <string name="navigation_permission">Navigation requires your GPS location. The location stays on the device and is used only while this screen is open</string>
     <string name="navigation_permission_grant">Allow location</string>
-    <string name="navigation_gps_disabled">GPS is off. Navigation works only with GPS on: turn it on to start</string>
+    <string name="navigation_gps_disabled">GPS is off. Navigation requires GPS to be on</string>
     <string name="navigation_gps_settings">Turn on GPS</string>
     <string name="navigation_waiting_fix">Waiting for GPS signal…</string>
     <string name="navigation_off_route">Off route: recalculating…</string>
@@ -324,7 +324,7 @@
     <string name="nearby_favorite_add">Add the stop to favorites</string>
     <string name="nearby_favorite_remove">Remove the stop from favorites</string>
     <string name="nearby_line_all">All lines</string>
-    <string name="planner_where_to">Where to?</string>
+    <string name="planner_where_to">Search for a destination</string>
     <string name="planner_from">From</string>
     <string name="planner_to">To</string>
     <!-- Letto da TalkBack sulle righe di partenza e destinazione: etichetta, poi il luogo scelto. -->
@@ -335,7 +335,7 @@
     <string name="planner_remove_recent">Remove %1$s from recent places</string>
     <string name="planner_permission">Starting from the current location requires location permission. The location stays on the device</string>
     <string name="planner_no_location">No GPS signal: turn on GPS or choose a starting point</string>
-    <string name="planner_no_routing_data">Calculating the route requires this region\'s road network (downloaded once, then kept on the device)</string>
+    <string name="planner_no_routing_data">Route calculation requires the region\'s road network. It is downloaded once and stays on the device</string>
     <string name="planner_start">Start</string>
     <string name="planner_no_traffic">Estimated time without traffic</string>
     <string name="planner_other_routes">Other routes</string>
@@ -354,7 +354,7 @@
     <string name="route_avoid_car">By car</string>
     <string name="route_avoid_bike">By bike</string>
     <string name="route_avoid_none">None</string>
-    <string name="planner_preview_only">Starting from a chosen place: route only. Turn-by-turn navigation starts from your location</string>
+    <string name="planner_preview_only">With a starting point other than the current location, only the route is shown. Turn-by-turn navigation starts from the current location</string>
     <string name="planner_steps">Turns</string>
     <string name="planner_search_start">Choose the starting point</string>
     <string name="planner_add_waypoint">Add waypoint</string>
@@ -401,7 +401,7 @@
     <string name="planner_arrive_by_clear">Remove the arrival time</string>
     <string name="planner_leave_at">Leave at %1$s</string>
     <string name="planner_to_arrive_at">Arrival: %1$s</string>
-    <string name="planner_remind_me">Remind me when to leave</string>
+    <string name="planner_remind_me">Set a departure reminder</string>
     <string name="planner_reminder_set">Reminder at %1$s</string>
     <string name="planner_departure_channel">Navigator departures</string>
     <string name="planner_departure_title">Time to leave</string>
@@ -418,15 +418,15 @@
     </plurals>
     <string name="navigation_arrived_at">Destination reached: %1$s</string>
     <string name="planner_leave_soon">Leave soon</string>
-    <string name="navigation_running_late">You are running late</string>
+    <string name="navigation_running_late">Behind schedule</string>
     <string name="planner_routing_failed">Road network download failed. Check the connection and try again</string>
-    <string name="planner_notifications_off">Notifications are off: turn them on in the app settings to receive the reminder</string>
+    <string name="planner_notifications_off">Notifications are off. To receive the reminder, turn on notifications in the app settings</string>
     <string name="navigation_channel">Navigation</string>
     <string name="navigation_notification_stop">End</string>
     <string name="navigation_resume_title">Resume navigation?</string>
     <string name="navigation_resume_text">Navigation to %1$s stopped because the app was closed</string>
     <string name="navigation_resume">Resume</string>
-    <string name="navigation_resume_no">No</string>
+    <string name="navigation_resume_no">End</string>
     <string name="planner_recents_clear">Clear recent searches</string>
     <string name="planner_recents_clear_title">Clear recent searches?</string>
     <string name="planner_recents_clear_text">All recent searches will be removed from this list</string>
@@ -435,8 +435,8 @@
     <string name="navigation_drive_right">right</string>
     <string name="navigation_drive_side">This country drives on the</string>
     <string name="maplibre_mapActionDescription" tools:ignore="PrivateResource">Map. Move it by dragging with two fingers, zoom by spreading two fingers</string>
-    <string name="maplibre_attributionsIconContentDescription" tools:ignore="PrivateResource">Map credits. Activate to show them</string>
-    <string name="maplibre_compassContentDescription" tools:ignore="PrivateResource">Map compass. Activate to put north back at the top</string>
+    <string name="maplibre_attributionsIconContentDescription" tools:ignore="PrivateResource">Map credits</string>
+    <string name="maplibre_compassContentDescription" tools:ignore="PrivateResource">Compass: reset to north</string>
     <string name="maplibre_myLocationViewContentDescription" tools:ignore="PrivateResource">Your location on the map</string>
     <string name="planner_transit_none">No public transport trip in the next three hours: the network may not reach the start or the destination</string>
     <string name="planner_transit_direct">No changes</string>

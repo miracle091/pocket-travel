@@ -485,7 +485,7 @@ class NavigationPlannerViewModel @Inject constructor(
         toCatch.value = trip
     }
 
-    /** "Avvisami quando partire": una notifica all'ora di [departure], che sostituisce l'eventuale precedente. */
+    /** "Imposta un promemoria di partenza": una notifica all'ora di [departure], che sostituisce l'eventuale precedente. */
     fun setReminder(departure: LocalDateTime) {
         departureReminder.schedule(departure, _to.value?.name.orEmpty())
         _reminder.value = departure

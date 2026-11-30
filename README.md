@@ -105,7 +105,7 @@ L'assistente usa un servizio di IA con la chiave API personale dell'utente, che 
 
 I modelli proposti per ogni servizio, con il costo stimato di 100 domande, vengono da un elenco firmato che l'app scarica all'apertura dell'assistente con il motore Online: l'elenco cambia senza aggiornare l'app. Con la chiave salvata l'app nasconde i modelli che l'account non può usare. Modelli attuali:
 
-| Servizio | Modello automatico | Più capace |
+| Servizio | Modello automatico | Più accurato |
 |---|---|---|
 | [ChatGPT (OpenAI)](https://platform.openai.com/api-keys) | `gpt-6-luna` | `gpt-5.6-terra` |
 | [Mistral AI](https://console.mistral.ai/api-keys) | `mistral-small-latest` | `mistral-large-latest` |

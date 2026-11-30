@@ -154,7 +154,7 @@ fun NavigationPlannerScreen(
                 // dopo qualche minuto non si annuncia piu', la navigazione si chiude e basta.
                 // Voce e vibrazione dell'arrivo le da' NavigationAnnouncer, anche a schermo spento.
                 if (isRecentArrival(arrivedAtMillis, System.currentTimeMillis())) arrivedAt = guidingTarget.name
-                // Viaggio concluso: il Navigatore riparte da "Dove vuoi andare?", senza il percorso ormai vecchio.
+                // Viaggio concluso: il Navigatore riparte da "Cerca una destinazione", senza il percorso ormai vecchio.
                 viewModel.clearDestination()
                 navigationViewModel.stop()
             }

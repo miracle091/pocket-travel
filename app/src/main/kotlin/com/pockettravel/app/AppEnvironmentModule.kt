@@ -15,7 +15,7 @@ fun interface InstalledVersionCode {
     fun get(): Long
 }
 
-/** Rimostra i suggerimenti delle schede (Rivedi il tutorial). */
+/** Rimostra i suggerimenti delle schede ("Introduzione" in Altro). */
 fun interface HintsReset {
     fun reset()
 }

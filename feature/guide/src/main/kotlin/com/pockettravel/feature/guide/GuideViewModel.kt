@@ -313,7 +313,7 @@ class GuideViewModel @Inject constructor(
         } ?: return null
         // A Open-Meteo va solo la zona (0,1 gradi, circa 10 km), non il punto preciso: per il meteo basta.
         val area = position.let { (lat, lon) -> lat.roundToTenth() to lon.roundToTenth() }
-        // Una voce per zona: senza rete, "Vicino a te" non mostra le previsioni di dove si era ieri nella stessa regione.
+        // Una voce per zona: senza rete, "Nelle vicinanze" non mostra le previsioni di dove si era ieri nella stessa regione.
         return weatherRepository.weather("position|$regionId|${area.first}|${area.second}") { area }?.let { PlaceWeather(null, it) }
     }
 

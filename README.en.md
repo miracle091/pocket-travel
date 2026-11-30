@@ -100,7 +100,7 @@ The assistant uses an AI service with the user's own API key, which stays encryp
 
 The models offered for each service, with the estimated cost of 100 questions, come from a signed list that the app downloads when the assistant opens with the Online engine: the list changes without updating the app. With the saved key the app hides the models the account cannot use. Current models:
 
-| Service | Automatic model | More capable |
+| Service | Automatic model | More accurate |
 |---|---|---|
 | [ChatGPT (OpenAI)](https://platform.openai.com/api-keys) | `gpt-6-luna` | `gpt-5.6-terra` |
 | [Mistral AI](https://console.mistral.ai/api-keys) | `mistral-small-latest` | `mistral-large-latest` |

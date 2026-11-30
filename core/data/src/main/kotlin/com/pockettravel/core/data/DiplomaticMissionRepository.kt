@@ -44,7 +44,7 @@ data class EmbassyEntry(
     val address: String?,
     val website: String?,
     val email: String?,
-    // Posizione, se nota (sempre per i POI OSM, poche volte da Wikidata): per "Vicino a te".
+    // Posizione, se nota (sempre per i POI OSM, poche volte da Wikidata): per "Nelle vicinanze".
     val latitude: Double? = null,
     val longitude: Double? = null,
 )
@@ -108,7 +108,7 @@ fun mergeEmbassies(osm: List<Poi>, missions: List<DiplomaticMission>, regionCiti
 
 /**
  * Le rappresentanze con posizione nota entro [maxKm] da ([latitude], [longitude]), dalla piu' vicina e al
- * massimo [limit], con la distanza in km: la parte "Vicino a te" del riquadro emergenze.
+ * massimo [limit], con la distanza in km: la parte "Nelle vicinanze" del riquadro emergenze.
  */
 fun nearbyEmbassies(
     entries: List<EmbassyEntry>,

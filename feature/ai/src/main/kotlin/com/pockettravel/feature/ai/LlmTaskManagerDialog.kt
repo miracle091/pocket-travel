@@ -32,7 +32,7 @@ import com.pockettravel.core.ui.Spacing
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-/** Task manager dei modelli IA, aggiornato ogni secondo. Solo build di debug. */
+/** Diagnostica dei modelli IA, aggiornato ogni secondo. Solo build di debug. */
 @Composable
 internal fun LlmTaskManagerDialog(onDismiss: () -> Unit, viewModel: LlmTaskManagerViewModel = hiltViewModel()) {
     val snapshot by viewModel.snapshot.collectAsStateWithLifecycle()
