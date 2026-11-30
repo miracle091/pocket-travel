@@ -25,6 +25,10 @@ class OfficialSourceRegistryTest {
         val urls = officialSourcesRegistry.map { it.url }
         assertEquals(names.size, names.toSet().size)
         assertEquals(urls.size, urls.toSet().size)
+        val english = officialSourcesRegistry.map { it.forLanguage("en") }
+        assertEquals(english.size, english.map { it.name }.toSet().size)
+        assertEquals(english.size, english.map { it.url }.toSet().size)
+        english.forEach { assertTrue(it.name, it.url.startsWith("https://")) }
     }
 
     @Test

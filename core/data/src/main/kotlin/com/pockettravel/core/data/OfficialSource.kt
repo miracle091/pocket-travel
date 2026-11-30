@@ -15,7 +15,14 @@ data class OfficialSource(
     // mostrate a tutti.
     val countries: Set<String> = emptySet(),
     val topic: OfficialSourceTopic = OfficialSourceTopic.OTHER,
-)
+    // Nome e pagina in inglese, solo dove il sito li ha; altrimenti quelli sopra.
+    val nameEn: String = name,
+    val urlEn: String = url,
+) {
+    /** La fonte con il nome e l'indirizzo nella lingua dell'interfaccia. */
+    fun forLanguage(language: String = currentGuidesLanguage()): OfficialSource =
+        if (language == "en") copy(name = nameEn, url = urlEn) else this
+}
 
 private val EU = setOf(
     "AT", "BE", "BG", "CY", "CZ", "DE", "DK", "EE", "ES", "FI", "FR", "GR", "HR", "HU", "IE", "IT", "LT", "LU",
@@ -28,24 +35,26 @@ private val EU = setOf(
 // e' confermato dai risultati di ricerca sui domini dei ministeri. Per i consigli di viaggio entrano solo i servizi con
 // una pagina per ogni destinazione: i ministeri che pubblicano solo avvisi sui paesi a rischio (India, Brasile,
 // Israele, Lettonia...) non direbbero nulla della maggior parte delle destinazioni, e per loro vale il ripiego qui
-// sotto.
+// sotto. Pagine inglesi (urlEn) lette il 2026-11-30; quella dell'OMS e' la stessa nelle due lingue.
 val officialSourcesRegistry = listOf(
     // Internazionali: per chiunque, qualunque sia la nazionalita'.
-    OfficialSource("OMS — International Travel and Health", "https://www.who.int/travel-advice", R.string.source_desc_who, topic = OfficialSourceTopic.HEALTH),
+    OfficialSource("OMS — International Travel and Health", "https://www.who.int/travel-advice", R.string.source_desc_who, topic = OfficialSourceTopic.HEALTH, nameEn = "WHO — International Travel and Health"),
     OfficialSource("CDC — Travelers' Health", "https://wwwnc.cdc.gov/travel", R.string.source_desc_cdc, topic = OfficialSourceTopic.HEALTH),
     // Italia
     OfficialSource("Farnesina — Viaggiare Sicuri", VIAGGIARE_SICURI_URL, R.string.source_desc_advice_documents, setOf("IT", "SM"), OfficialSourceTopic.TRAVEL_ADVICE),
     OfficialSource("Farnesina — Dove siamo nel mondo", "https://www.dovesiamonelmondo.it", R.string.source_desc_register, setOf("IT")),
-    OfficialSource("Polizia di Stato — Passaporto", "https://www.poliziadistato.it/articolo/passaporto", R.string.source_desc_passport, setOf("IT")),
-    OfficialSource("ENAC — Diritti dei passeggeri", "https://www.enac.gov.it/passeggeri", R.string.source_desc_air_passengers, setOf("IT")),
-    OfficialSource("Agenzia delle Dogane e dei Monopoli", "https://www.adm.gov.it", R.string.source_desc_customs, setOf("IT"), OfficialSourceTopic.CUSTOMS),
+    OfficialSource("Polizia di Stato — Passaporto", "https://www.poliziadistato.it/articolo/passaporto", R.string.source_desc_passport, setOf("IT"), nameEn = "Polizia di Stato — Passport"),
+    OfficialSource("ENAC — Diritti dei passeggeri", "https://www.enac.gov.it/passeggeri", R.string.source_desc_air_passengers, setOf("IT"), nameEn = "ENAC — Passengers", urlEn = "https://www.enac.gov.it/en/passengers"),
+    OfficialSource("Agenzia delle Dogane e dei Monopoli", "https://www.adm.gov.it", R.string.source_desc_customs, setOf("IT"), OfficialSourceTopic.CUSTOMS, urlEn = "https://www.adm.gov.it/portale/en"),
     // Unione europea
-    OfficialSource("Your Europe — Viaggiare", "https://europa.eu/youreurope/citizens/travel/index_it.htm", R.string.source_desc_eu_travel, EU),
+    OfficialSource("Your Europe — Viaggiare", "https://europa.eu/youreurope/citizens/travel/index_it.htm", R.string.source_desc_eu_travel, EU, nameEn = "Your Europe — Travel", urlEn = "https://europa.eu/youreurope/citizens/travel/index_en.htm"),
     OfficialSource(
         "Your Europe — Cure mediche nell'UE",
         "https://europa.eu/youreurope/citizens/health/unplanned-healthcare/temporary-stays/index_it.htm",
         R.string.source_desc_eu_health,
         EU,
+        nameEn = "Your Europe — Health cover for temporary stays",
+        urlEn = "https://europa.eu/youreurope/citizens/health/unplanned-healthcare/temporary-stays/index_en.htm",
     ),
     // Altri paesi: consigli di viaggio e registrazione dei viaggi del ministero degli esteri.
     OfficialSource("Auswärtiges Amt — Reise- und Sicherheitshinweise", "https://www.auswaertiges-amt.de/de/reiseundsicherheit", R.string.source_desc_advice, setOf("DE"), OfficialSourceTopic.TRAVEL_ADVICE),
@@ -56,7 +65,7 @@ val officialSourcesRegistry = listOf(
     OfficialSource("Exteriores — Registro de Viajeros", "https://registroviajeros.exteriores.gob.es", R.string.source_desc_register, setOf("ES")),
     OfficialSource("Nederland Wereldwijd — Reisadvies", "https://www.nederlandwereldwijd.nl/reisadvies", R.string.source_desc_advice, setOf("NL"), OfficialSourceTopic.TRAVEL_ADVICE),
     OfficialSource("Diplomatie.be — Conseils aux voyageurs", "https://diplomatie.belgium.be/fr/conseils-aux-voyageurs", R.string.source_desc_advice, setOf("BE"), OfficialSourceTopic.TRAVEL_ADVICE),
-    OfficialSource("DFAE — Consigli di viaggio", "https://www.eda.admin.ch/eda/it/dfae/rappresentanze-e-consigli-di-viaggio.html", R.string.source_desc_advice, setOf("CH", "LI"), OfficialSourceTopic.TRAVEL_ADVICE),
+    OfficialSource("DFAE — Consigli di viaggio", "https://www.eda.admin.ch/eda/it/dfae/rappresentanze-e-consigli-di-viaggio.html", R.string.source_desc_advice, setOf("CH", "LI"), OfficialSourceTopic.TRAVEL_ADVICE, nameEn = "FDFA — Travel advice", urlEn = "https://www.eda.admin.ch/eda/en/fdfa/representations-and-travel-advice.html"),
     OfficialSource("GOV.UK — Foreign travel advice", "https://www.gov.uk/foreign-travel-advice", R.string.source_desc_advice, setOf("GB"), OfficialSourceTopic.TRAVEL_ADVICE),
     OfficialSource("U.S. Department of State — Travel Advisories", "https://travel.state.gov/en/international-travel/travel-advisories.html", R.string.source_desc_advice, setOf("US"), OfficialSourceTopic.TRAVEL_ADVICE),
     OfficialSource("U.S. Department of State — STEP", "https://step.state.gov", R.string.source_desc_register, setOf("US")),

@@ -214,7 +214,7 @@ class TravelAssistant @Inject constructor(
                 cities = cities,
                 destination = search.country?.name,
                 showOfficialSourceBanner = regulatedMatch != null,
-                officialSourceUrl = regulatedMatch?.let { officialSourceFor(it.category, nationalityPreferences.nationality.value)?.urlFor(destination) },
+                officialSourceUrl = regulatedMatch?.let { officialSourceFor(it.category, nationalityPreferences.nationality.value)?.forLanguage(language)?.urlFor(destination) },
                 forecast = forecast?.weather,
             ).withCited(contextSections, search.terms, guideCategories)
         }

@@ -151,7 +151,7 @@ private fun EmbassiesSection(
     // Senza un servizio del proprio paese, quello britannico: meglio di nessun avviso, e la riga dice per chi e' scritto.
     val ownAdvice = travelAdviceSourceFor(country.uppercase())
     TravelAdviceRow(
-        source = ownAdvice ?: fallbackTravelAdviceSource,
+        source = (ownAdvice ?: fallbackTravelAdviceSource).forLanguage(),
         destination = destination,
         description = stringResource(if (ownAdvice != null) R.string.emergency_travel_advice_description else R.string.emergency_travel_advice_fallback_description),
         onOpenLink = onOpenLink,
@@ -214,7 +214,7 @@ private fun MissionKind.label(): Int = when (this) {
 }
 
 // Solo il link: i contenuti dei siti dei ministeri (Viaggiare Sicuri e gli altri) non hanno una licenza aperta,
-// quindi non si copiano nell'app; il nome del servizio resta quello ufficiale, nella sua lingua. Viaggiare Sicuri
+// quindi non si copiano nell'app; il nome del servizio e' quello del sito, in inglese dove c'e' ([OfficialSource.nameEn]). Viaggiare Sicuri
 // si apre sulla pagina del paese di destinazione.
 @Composable
 private fun TravelAdviceRow(source: OfficialSource, destination: String?, description: String, onOpenLink: (url: String, title: String) -> Unit) {

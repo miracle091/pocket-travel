@@ -149,7 +149,7 @@ class VaccinationContentDeviceTest {
 
     @Test
     fun officialSourceLinkOpensItsUrl() {
-        val source = officialSourcesRegistry.first { it.topic == OfficialSourceTopic.HEALTH && it.countries.isEmpty() }
+        val source = officialSourcesRegistry.first { it.topic == OfficialSourceTopic.HEALTH && it.countries.isEmpty() }.forLanguage()
         var opened: Pair<String, String>? = null
         show(baseState, onOpenSource = { url, title -> opened = url to title })
 

@@ -72,7 +72,7 @@ private val travelHealthProSource = OfficialSource(
 @Composable
 internal fun TravelAdviceLink(nationality: String?, destination: String?, onOpenSource: (url: String, title: String) -> Unit) {
     val own = travelAdviceSourceFor(nationality?.uppercase())
-    val source = own ?: fallbackTravelAdviceSource
+    val source = (own ?: fallbackTravelAdviceSource).forLanguage()
     LinkRow(
         title = source.name,
         description = stringResource(if (own != null) R.string.emergency_travel_advice_description else R.string.emergency_travel_advice_fallback_description),
@@ -120,7 +120,7 @@ internal fun LinksCard(nationality: String?, destination: String?, onOpenSource:
                 modifier = Modifier.padding(horizontal = Spacing.l, vertical = Spacing.s).semantics { heading() },
             )
             // Divise per lingua del sito: prima quelle in italiano (domini .it, es. Viaggiare Sicuri), poi le altre, in inglese.
-            val (italian, english) = sources.partition { java.net.URI(it.url).host.orEmpty().endsWith(".it") }
+            val (italian, english) = sources.map { it.forLanguage() }.partition { java.net.URI(it.url).host.orEmpty().endsWith(".it") }
             listOf(R.string.vacc_links_italian to italian, R.string.vacc_links_english to english).forEach { (label, group) ->
                 if (group.isEmpty()) return@forEach
                 Text(

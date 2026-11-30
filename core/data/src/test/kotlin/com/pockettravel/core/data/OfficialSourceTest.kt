@@ -60,4 +60,21 @@ class OfficialSourceTest {
         assertTrue(nationalOfficialSources(null).isEmpty())
         assertTrue(globalOfficialSources.isNotEmpty() && globalOfficialSources.all { it.countries.isEmpty() })
     }
+
+    @Test
+    fun `in inglese cambiano nome e indirizzo solo delle fonti che li hanno`() {
+        val who = checkNotNull(officialSourceFor(GuideCategory.SALUTE, null))
+        assertEquals("OMS — International Travel and Health", who.forLanguage("it").name)
+        assertEquals("WHO — International Travel and Health", who.forLanguage("en").name)
+        assertEquals(who.url, who.forLanguage("en").url)
+
+        val travel = officialSourcesRegistry.first { it.name == "Your Europe — Viaggiare" }
+        assertEquals("https://europa.eu/youreurope/citizens/travel/index_it.htm", travel.forLanguage("it").url)
+        assertEquals("Your Europe — Travel", travel.forLanguage("en").name)
+        assertEquals("https://europa.eu/youreurope/citizens/travel/index_en.htm", travel.forLanguage("en").url)
+
+        val farnesina = checkNotNull(travelAdviceSourceFor("IT"))
+        assertEquals(farnesina, farnesina.forLanguage("en"))
+        assertEquals("https://www.viaggiaresicuri.it/find-country/country/THA", farnesina.forLanguage("en").urlFor("TH"))
+    }
 }

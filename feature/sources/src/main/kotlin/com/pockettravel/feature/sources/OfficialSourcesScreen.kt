@@ -67,11 +67,11 @@ fun OfficialSourcesScreen(nationality: String?, onBack: () -> Unit, onOpenSource
                         modifier = Modifier.padding(horizontal = Spacing.s, vertical = Spacing.s),
                     )
                 } else {
-                    SourcesCard(national, onOpenSource)
+                    SourcesCard(national.map { it.forLanguage() }, onOpenSource)
                 }
             }
             SectionTitle(stringResource(R.string.sources_global))
-            SourcesCard(globalOfficialSources, onOpenSource)
+            SourcesCard(globalOfficialSources.map { it.forLanguage() }, onOpenSource)
         }
     }
 }

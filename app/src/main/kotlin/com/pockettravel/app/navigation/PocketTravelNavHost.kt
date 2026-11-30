@@ -210,7 +210,7 @@ internal fun NavHostController.navigateTopLevel(route: Any) {
 }
 
 internal fun NavHostController.navigateToOfficialSource(url: String) {
-    val name = officialSourcesRegistry.firstOrNull { it.url == url }?.name.orEmpty()
+    val name = officialSourcesRegistry.firstOrNull { it.url == url || it.urlEn == url }?.forLanguage()?.name.orEmpty()
     navigate(InAppBrowserRoute(url, name))
 }
 

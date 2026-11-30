@@ -45,13 +45,13 @@ class OfficialSourcesScreenDeviceTest {
         compose.onNodeWithText(context.getString(R.string.sources_title)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.sources_external)).assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.sources_global)).assertExists()
-        compose.onNodeWithText(globalOfficialSources.first().name).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(globalOfficialSources.first().forLanguage().name).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.sources_national_none)).assertDoesNotExist()
     }
 
     @Test
     fun nationalSourcesComeWithTheirCountryHeading() {
-        val national = nationalOfficialSources("IT")
+        val national = nationalOfficialSources("IT").map { it.forLanguage() }
         assertTrue("il registro ha fonti per l'Italia", national.isNotEmpty())
 
         show(nationality = "IT")
@@ -68,13 +68,13 @@ class OfficialSourcesScreenDeviceTest {
         show(nationality = "ZZ")
 
         compose.onNodeWithText(context.getString(R.string.sources_national_none)).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText(globalOfficialSources.first().name).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(globalOfficialSources.first().forLanguage().name).performScrollTo().assertIsDisplayed()
     }
 
     @Test
     fun tappingASourceReportsItsUrlAndName() {
         var opened: Pair<String, String>? = null
-        val source = globalOfficialSources.first()
+        val source = globalOfficialSources.first().forLanguage()
         show(nationality = null, onOpenSource = { url, title -> opened = url to title })
 
         compose.onNodeWithText(source.name).performScrollTo().performClick()
