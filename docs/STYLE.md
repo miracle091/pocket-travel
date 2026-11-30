@@ -19,6 +19,16 @@ toni colloquiali.
   composti nel codice.
 - Maiuscola solo all'inizio della frase e nei nomi propri (sentence case, anche in inglese): "Fonti ufficiali",
   "Official sources", non "Official Sources".
+- Nessun punto esclamativo; nei testi dell'interfaccia al massimo un segno di due punti per frase, mai dopo
+  un'etichetta, e il punto (non la virgola) tra due frasi indipendenti.
+- Il carattere `…` solo per le operazioni in corso e per un testo da completare in un campo ("Inizia con sk-…"), mai
+  nei pulsanti. Percorsi nell'app con " → ": "Altro → Impostazioni".
+- Spazio tra numero e simbolo ("1,3 GB", "50 km"); nelle stringhe con unità fisse lo spazio non separabile (`\u00A0`).
+  Le dimensioni dei file si formattano con `Formatter.formatShortFileSize`.
+- Lunghezze massime indicative in italiano: scheda 12 caratteri, pulsante 20, titolo 40, descrizione di
+  un'impostazione 120, titolo di una notifica 30 e testo 40, descrizione per TalkBack 125; il corpo di un dialogo due
+  frasi. Le spiegazioni sulla privacy possono superarle.
+- Descrizioni per TalkBack: lo scopo dell'azione, senza il tipo di controllo e senza "Attiva per".
 
 ## Tratti tipici dei testi generati da un'IA
 
@@ -46,13 +56,31 @@ Le regole riprendono, adattate al registro formale di questo progetto, i catalog
 
 ## Interfaccia in italiano
 
-- Pulsanti e istruzioni brevi all'imperativo di seconda persona singolare, come le app di sistema Android in
-  italiano: "Scarica", "Scegli il paese", "Apri la guida".
-- Etichette, titoli e stati come sostantivi o forme impersonali: "Paese di partenza", "Download in corso",
-  "Nessun certificato richiesto nei dati dell'app".
-- Spiegazioni e avvisi in forma impersonale, senza rivolgersi direttamente a chi legge quando non serve:
-  "La guida si aggiorna da sola" invece di "Non devi aggiornare la guida".
-- Apostrofi e accenti corretti ("perché", "è", "qual è"); in `strings.xml` l'apostrofo si scrive `\'`.
+Registro formale senza "Lei": la formalità viene dal lessico e dalle frasi complete, non dal pronome. È il registro
+delle app di sistema Android in italiano.
+
+- Pulsanti e istruzioni brevi all'imperativo di seconda persona singolare, con l'articolo davanti all'oggetto:
+  "Scarica", "Scegli il paese", "Apri la guida". Mai "OK", "Sì" o "No" quando esiste un verbo.
+- Titoli dei passi della configurazione iniziale all'imperativo ("Scegli i modi di spostarsi"), non come domande;
+  fanno eccezione il primo e l'ultimo, che sono sostantivi ("Configurazione iniziale").
+- Altre etichette, titoli e stati come sostantivi o forme impersonali: "Paese di partenza", "Download in corso",
+  "Nessun certificato richiesto nei dati dell'app". Anche gli interruttori: "Bambino di età inferiore a 1 anno", non
+  una domanda.
+- Spiegazioni, avvisi ed errori in forma impersonale, o con la cosa di cui si parla come soggetto: "La guida si
+  aggiorna da sola" invece di "Non devi aggiornare la guida". Nessun "noi" o "nostro"; "tuo" e "tua" solo quando
+  servono a distinguere, e nell'etichetta "La tua posizione". Mai la prima persona dell'utente ("Avvisami").
+- Titoli di conferma all'infinito con il punto di domanda ("Eliminare il modello IA?"); il pulsante di conferma usa
+  lo stesso verbo, l'altro è "Annulla".
+- Errori: cosa è successo, la causa se è nota, cosa fare. "<Operazione> non riuscita" per le operazioni con un nome,
+  altrimenti "Impossibile" e l'infinito; "Riprova più tardi" solo se non c'è un'azione più precisa. Un codice tecnico
+  va in fondo, tra parentesi.
+- Stati vuoti: "Nessun documento salvato" e una frase che dice come riempirli, prima l'obiettivo e poi il comando con
+  la sua etichetta ("Per salvare passaporti e biglietti, tocca Aggiungi").
+- Operazioni in corso: "<Operazione> in corso…".
+- Nessuna promessa ("Presto disponibile"). Le frasi con "mai" o "sempre" su dati e privacy solo se il codice le
+  garantisce.
+- Apostrofi e accenti corretti ("perché", "è", "qual è"); in `strings.xml` l'apostrofo si scrive `\'` e le
+  virgolette sono tipografiche (“ ”), anche in inglese.
 - Un nome inserito nel testo (paese, luogo, rete, documento) non segue una preposizione o un verbo che vorrebbero
   l'articolo ("di Nepal", "Chiama Consolato italiano"): va tra parentesi o dopo i due punti, come "Scarica (Nepal)" e
   "Partenza: Italia, destinazione: Nepal". Restano diretti i numeri di telefono e i nomi di prodotti e siti.
@@ -61,6 +89,9 @@ Le regole riprendono, adattate al registro formale di questo progetto, i catalog
 
 - Stesso contenuto e stesso registro dell'italiano, non una traduzione parola per parola.
 - Pulsanti all'imperativo ("Download", "Choose the country"), etichette come sostantivi.
+- "You" è ammesso nelle spiegazioni; mai "we", "our", "please" o "sorry".
+- Nessuna contrazione negativa: "could not", "does not", "is not".
+- "And" nelle etichette; "&" solo dove il testo intero non entra.
 - Inglese britannico o americano: americano ("color", "center"), in modo uniforme.
 
 ## Documentazione (README, CHANGELOG, docs, wiki, model card)
@@ -241,6 +272,10 @@ risposte finché i modelli non vengono riaddestrati. Restano come sono, salvo er
 | Schermata delle licenze | Licenze | Licenses |
 | Proposte sotto un campo mentre si scrive (aeroporti, compagnie) | completamento | autocomplete |
 | Spazio cifrato con la biometria per i documenti | cassaforte | vault |
+| Cancellare dati dal dispositivo | eliminare | delete |
+| Togliere un elemento da un elenco o da una selezione | rimuovere | remove |
+| Stato di una sezione apribile, letto da TalkBack | espanso, compresso | expanded, collapsed |
+| Voce di Altro che mostra di nuovo la configurazione iniziale ("guida" è il testo di Wikivoyage) | Introduzione | Introduction |
 | Note di viaggio cifrate, fuori dalla cassaforte | Note | Notes |
 | Paese di cui l'utente ha il passaporto | nazionalità | nationality |
 | Schermata con lo spazio occupato dai contenuti | Spazio di archiviazione | Storage |
