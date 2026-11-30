@@ -89,7 +89,7 @@ private fun AlertRow(alert: Alert, onOpenSource: (url: String, title: String) ->
             .padding(vertical = Spacing.xs),
     ) {
         Text(text.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-        text.lines.forEach {
+        (listOfNotNull(text.original) + text.lines).forEach {
             Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         validityText(alert)?.let {

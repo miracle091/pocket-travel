@@ -35,9 +35,10 @@ class AlertNotifier @Inject constructor(
         ) {
             return
         }
-        // Titolo nella lingua dell'app, come nel riquadro "Allerte in corso".
+        // Titolo nella lingua dell'app, come nel riquadro "Allerte in corso"; sotto, quello originale se la fonte lo chiede.
         val resources = context.resources
-        val title = alertText(notification.firstAlert, resources, resources.configuration.locales[0]).title
+        val alert = alertText(notification.firstAlert, resources, resources.configuration.locales[0])
+        val title = alert.title
         val text = if (notification.otherAlerts > 0) {
             context.getString(R.string.sync_alerts_text_more, title, notification.otherAlerts)
         } else {
@@ -47,7 +48,7 @@ class AlertNotifier @Inject constructor(
             .setSmallIcon(R.drawable.ic_alert_notification)
             .setContentTitle(notification.regionName)
             .setContentText(text)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setStyle(NotificationCompat.BigTextStyle().bigText(listOfNotNull(text, alert.original).joinToString("\n")))
             .setAutoCancel(true)
             .setContentIntent(openRegion(notification.regionId))
             .build()

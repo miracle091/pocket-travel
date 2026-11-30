@@ -24,8 +24,20 @@ import com.pockettravel.core.data.alerts.weatherWarning
 import java.text.NumberFormat
 import java.util.Locale
 
-/** Titolo e righe sotto il titolo di un'allerta, nella lingua dell'app. */
-class AlertText(val title: String, val lines: List<String>)
+/**
+ * Titolo e righe sotto il titolo di un'allerta, nella lingua dell'app. [original]: il titolo della fonte da mostrare
+ * con quello riscritto ([originalTitle]); fuori da [lines], che vanno nel contesto dell'assistente.
+ */
+class AlertText(val title: String, val lines: List<String>, val original: String? = null) {
+    companion object {
+        /**
+         * Il titolo invariato di un'allerta Meteoalarm quando [shown] e' riscritto, altrimenti null. I termini di MeteoAlarm
+         * (sezione 5) chiedono di pubblicare un testo modificato insieme a quello originale.
+         */
+        internal fun originalTitle(alert: Alert, shown: String): String? =
+            alert.title.takeIf { alert.source == AlertSource.METEOALARM && it != shown }
+    }
+}
 
 /** Come sotto, con le risorse e la lingua dell'interfaccia; si aggiorna quando cambia la lingua. */
 @Composable
@@ -43,13 +55,14 @@ internal fun alertText(alert: Alert): AlertText {
 fun alertText(alert: Alert, resources: Resources, locale: Locale): AlertText {
     val original = AlertText(alert.title, listOfNotNull(alert.areaName, alert.details).distinct())
     val texts = Texts(resources, locale)
-    return when (alert.source) {
+    val text = when (alert.source) {
         AlertSource.METEOALARM -> texts.meteoalarmText(alert)
         AlertSource.USGS -> texts.usgsText(alert)
         AlertSource.GDACS -> texts.gdacsText(alert)
         AlertSource.NWS, AlertSource.TSUNAMI, AlertSource.ECCC, AlertSource.JMA -> texts.nationalText(alert)
         AlertSource.GEONET -> texts.volcanoText(alert)
     } ?: original
+    return AlertText(text.title, text.lines, AlertText.originalTitle(alert, text.title))
 }
 
 private class Texts(val resources: Resources, val locale: Locale) {
