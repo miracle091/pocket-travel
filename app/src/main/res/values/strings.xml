@@ -102,7 +102,7 @@
     <string name="map_missing_notice">Mappa non scaricata. Per vedere strade e luoghi, scarica la mappa. Per calcolare i percorsi serve anche la rete stradale</string>
     <string name="regions_large_download_title">Scaricare con la rete mobile?</string>
     <string name="regions_large_download_message">%1$s: %2$s da scaricare. Il download può consumare molto traffico dati</string>
-    <string name="regions_large_download_map_message">La mappa può superare i 100 MB e il download usa la rete mobile. Continuare?</string>
+    <string name="regions_large_download_map_message">La mappa può superare i 100 MB e il download usa la rete mobile</string>
     <string name="regions_large_download_confirm">Scarica</string>
     <string name="continent_other">Altro</string>
     <string name="continent_europe">Europa</string>
@@ -375,7 +375,7 @@
     <string name="hint_vault_title">Documenti protetti dalla biometria</string>
     <string name="hint_vault_body">Passaporti, biglietti e altri documenti sono protetti dalla biometria e mai inviati fuori dal dispositivo</string>
     <string name="hint_sources_title">Fonti ufficiali solo online</string>
-    <string name="hint_sources_body">Le pagine di ambasciate, ministeri e OMS si aprono nel browser e richiedono una connessione. L\'app non le salva offline, perché restino aggiornate</string>
+    <string name="hint_sources_body">Le pagine di ambasciate, ministeri e OMS si aprono nell\'app e richiedono una connessione. L\'app non le salva offline, perché restino aggiornate</string>
     <string name="onboarding_step">Passo %1$d di %2$d</string>
     <string name="onboarding_back">Indietro</string>
     <string name="onboarding_next">Avanti</string>

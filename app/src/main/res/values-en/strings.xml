@@ -101,7 +101,7 @@
     <string name="map_missing_notice">Map not downloaded. Download the map to see streets and places. Route calculation also requires the road network</string>
     <string name="regions_large_download_title">Download over mobile data?</string>
     <string name="regions_large_download_message">%1$s: %2$s to download. The download may use a large amount of data</string>
-    <string name="regions_large_download_map_message">The map can exceed 100 MB and the download uses mobile data. Continue?</string>
+    <string name="regions_large_download_map_message">The map can exceed 100 MB and the download uses mobile data</string>
     <string name="regions_large_download_confirm">Download</string>
     <string name="continent_other">Other</string>
     <string name="continent_europe">Europe</string>
@@ -366,7 +366,7 @@
     <string name="hint_vault_title">Documents protected by biometrics</string>
     <string name="hint_vault_body">Passports, tickets and other documents are protected by biometrics and never sent off the device</string>
     <string name="hint_sources_title">Official sources are online only</string>
-    <string name="hint_sources_body">Pages from embassies, ministries and WHO open in the browser and require a connection. The app does not save them offline, so they stay up to date</string>
+    <string name="hint_sources_body">Pages from embassies, ministries and WHO open in the app and require a connection. The app does not save them offline, so they stay up to date</string>
     <string name="onboarding_step">Step %1$d of %2$d</string>
     <string name="onboarding_back">Back</string>
     <string name="onboarding_next">Next</string>
