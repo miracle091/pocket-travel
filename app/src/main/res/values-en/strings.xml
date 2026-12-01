@@ -137,6 +137,9 @@
     <string name="updates_offline_title">No connection</string>
     <string name="updates_offline">Checking for updates requires an internet connection</string>
     <string name="updates_up_to_date">Everything is up to date</string>
+    <string name="browser_offline">The device is offline. Opening this page requires an internet connection</string>
+    <string name="browser_unavailable_title">Page not available</string>
+    <string name="browser_unavailable">The site is not responding or the page cannot be opened. Try again later</string>
     <string name="updates_section_app">App</string>
     <string name="updates_app_title">Pocket Travel %1$s</string>
     <string name="updates_app_subtitle">New version available</string>

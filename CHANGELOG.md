@@ -23,6 +23,7 @@ Oltre alle categorie di Keep a Changelog, la sezione "Cambiamenti incompatibili"
 - Fonti ufficiali: in inglese compaiono in inglese i nomi di OMS, Your Europe, ENAC, DFAE e della pagina sul passaporto. Anche i link di Your Europe, ENAC, DFAE e Agenzia delle Dogane e dei Monopoli aprono la pagina inglese.
 - Fonti ufficiali: aprendo dall'assistente la pagina di un paese su Viaggiare Sicuri, il titolo è il nome della fonte anche prima che il sito si carichi.
 - Assistente IA: aprendo la fonte del meteo o di un'allerta, o la pagina del modello, il titolo compare anche prima che il sito si carichi.
+- Pagine aperte nell'app: se una pagina non si apre o si interrompe, al posto della pagina di errore di Android compare una schermata che dice se il dispositivo è offline o se la pagina non è disponibile, con il tasto Riprova. Compare anche se Android chiude il processo della pagina, per esempio per poca memoria: prima si chiudeva tutta l'app.
 - Navigatore: se un link abbreviato non si può leggere perché manca la rete, il messaggio dice di toccare Cerca per riprovare.
 - Catalogo, cambi e download delle nazioni e dei modelli di IA e della traduzione: con un DNS che non risponde, una richiesta annullata non blocca più quelle successive.
 - Meteo, allerte e consigli di viaggio del Regno Unito: con un DNS che non risponde, ogni richiesta si ferma entro 10 secondi e restano i dati salvati.
