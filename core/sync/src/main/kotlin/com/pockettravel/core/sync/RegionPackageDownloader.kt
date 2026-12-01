@@ -34,7 +34,7 @@ class RegionPackageDownloader @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
     // internal (non private): i test la sostituiscono con segmenti piccoli.
-    internal var segmentedDownload = SegmentedDownload(okHttpClient)
+    internal var segmentedDownload = SegmentedDownload(okHttpClient, ioDispatcher)
 
     /**
      * Sezione critica per id di staging: chiamate concorrenti sullo stesso id (piu' ViewModel che chiedono
@@ -158,7 +158,7 @@ class RegionPackageDownloader @Inject constructor(
                 Request.Builder().url(file.url).apply {
                     if (existingBytes > 0) header("Range", "bytes=$existingBytes-")
                 }.build(),
-            ).runCancellable { response ->
+            ).runCancellable(ioDispatcher) { response ->
                 if (!response.isSuccessful) {
                     if (response.code == HTTP_RANGE_NOT_SATISFIABLE) {
                         // .part non coerente con il file sul server (es. cambiato a parita' di nome): si riparte da zero

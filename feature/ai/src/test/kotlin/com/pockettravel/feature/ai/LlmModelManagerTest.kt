@@ -464,7 +464,7 @@ class LlmModelManagerTest {
                     .setBody(okio.Buffer().write(data, first, last - first + 1))
             }
         }
-        modelManager.segmentedDownload = SegmentedDownload(OkHttpClient(), segmentBytes = 1000, parallelism = 2, minBytes = 100)
+        modelManager.segmentedDownload = SegmentedDownload(OkHttpClient(), Dispatchers.IO, segmentBytes = 1000, parallelism = 2, minBytes = 100)
         val definition = testDefinition.copy(url = server.url("/model").toString(), sha256 = sha256Hex(data), sizeBytes = data.size.toLong())
 
         modelManager.download(definition) { _, _ -> }

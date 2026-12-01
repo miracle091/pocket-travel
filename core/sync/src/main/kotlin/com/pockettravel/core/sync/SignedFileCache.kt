@@ -2,6 +2,7 @@ package com.pockettravel.core.sync
 
 import android.content.Context
 import com.pockettravel.core.data.IoDispatcher
+import com.pockettravel.core.data.executeCancellable
 import com.pockettravel.core.data.runCatchingCancellable
 import com.pockettravel.core.data.sha256Hex
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -131,19 +132,19 @@ class SignedFileCache internal constructor(
     }
 
     /** La risposta del sito; null con 304 (solo se si e' mandato [etag]). */
-    private suspend fun download(url: String, etag: String?, httpError: (Int) -> Nothing, emptyBody: () -> Nothing): Downloaded? =
-        withContext(ioDispatcher) {
-            val request = Request.Builder().url(url).apply { etag?.let { header("If-None-Match", it) } }.build()
-            okHttpClient.newCall(request).execute().use { response ->
-                if (etag != null && response.code == HTTP_NOT_MODIFIED) return@withContext null
-                if (!response.isSuccessful) httpError(response.code)
-                val body = response.body.readBodyAtMost(MAX_SIGNED_JSON_BYTES)
-                if (body.isEmpty()) emptyBody()
-                // Solo un ETag che si puo' rimandare: uno con caratteri non ammessi in un'intestazione farebbe fallire ogni
-                // richiesta dopo.
-                Downloaded(body, response.header("ETag")?.takeIf { it.length <= MAX_ETAG_CHARS && etagPattern.matches(it) })
-            }
+    private suspend fun download(url: String, etag: String?, httpError: (Int) -> Nothing, emptyBody: () -> Nothing): Downloaded? {
+        val request = Request.Builder().url(url).apply { etag?.let { header("If-None-Match", it) } }.build()
+        // Annullata, libera subito il lucchetto di fetch, anche durante una richiesta DNS.
+        return okHttpClient.newCall(request).executeCancellable(ioDispatcher) { response ->
+            if (etag != null && response.code == HTTP_NOT_MODIFIED) return@executeCancellable null
+            if (!response.isSuccessful) httpError(response.code)
+            val body = response.body.readBodyAtMost(MAX_SIGNED_JSON_BYTES)
+            if (body.isEmpty()) emptyBody()
+            // Solo un ETag che si puo' rimandare: uno con caratteri non ammessi in un'intestazione farebbe fallire ogni
+            // richiesta dopo.
+            Downloaded(body, response.header("ETag")?.takeIf { it.length <= MAX_ETAG_CHARS && etagPattern.matches(it) })
         }
+    }
 
     /**
      * La copia salvata, anche senza ETag (un sito che non lo manda): [saved] la mostra lo stesso, mentre [fetch] senza

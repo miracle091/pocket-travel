@@ -1,5 +1,7 @@
 package com.pockettravel.core.sync
 
+import com.pockettravel.core.data.awaitResponse
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
@@ -39,6 +41,7 @@ class SegmentedDownloadException(message: String) : Exception(message)
  */
 class SegmentedDownload(
     okHttpClient: OkHttpClient,
+    private val dispatcher: CoroutineDispatcher,
     private val segmentBytes: Long = DEFAULT_SEGMENT_BYTES,
     private val parallelism: Int = DEFAULT_PARALLELISM,
     private val minBytes: Long = DEFAULT_MIN_BYTES,
@@ -93,7 +96,7 @@ class SegmentedDownload(
     // (server senza Range). Errori temporanei e risposte che non sono il file (captive portal) sono IOException: il
     // chiamante ritenta senza buttare i segmenti gia' scaricati.
     private suspend fun resolve(url: HttpUrl, sizeBytes: Long): HttpUrl? =
-        client.newCall(Request.Builder().url(url).header("Range", "bytes=0-0").build()).runCancellable { response ->
+        client.newCall(Request.Builder().url(url).header("Range", "bytes=0-0").build()).runCancellable(dispatcher) { response ->
             val code = response.code
             when {
                 isRetryableHttpStatus(code) -> throw IOException("Sonda del download fallita: HTTP $code")
@@ -175,7 +178,7 @@ class SegmentedDownload(
         private suspend fun readSegment(from: HttpUrl, first: Long, length: Long, channel: FileChannel, onBytes: suspend (Int) -> Unit): Boolean {
             val last = first + length - 1
             val call = client.newCall(Request.Builder().url(from).header("Range", "bytes=$first-$last").build())
-            return call.runCancellable { response ->
+            return call.runCancellable(dispatcher) { response ->
                 if (response.code == HTTP_UNAUTHORIZED || response.code == HTTP_FORBIDDEN) return@runCancellable false
                 responseError(response, first, last)?.let { throw it }
                 val position = response.body.byteStream().use { copySegment(it, channel, first, last, onBytes) }
@@ -249,8 +252,10 @@ class SegmentedDownload(
     }
 }
 
-// execute() e le letture bloccano il thread: annullando la coroutine si annulla la chiamata, che le fa fallire subito.
-internal suspend fun <T> Call.runCancellable(block: suspend (Response) -> T): T = coroutineScope {
+// Le letture bloccano il thread: annullando la coroutine si annulla la chiamata, che le fa fallire subito. Durante una
+// richiesta DNS non basterebbe: per questo la risposta si aspetta con awaitResponse. [block] resta nella coroutine di chi
+// chiama, quindi un tentativo annullato non scrive piu' nei file.
+internal suspend fun <T> Call.runCancellable(dispatcher: CoroutineDispatcher, block: suspend (Response) -> T): T = coroutineScope {
     val canceller = launch(Dispatchers.Unconfined) {
         try {
             awaitCancellation()
@@ -259,7 +264,7 @@ internal suspend fun <T> Call.runCancellable(block: suspend (Response) -> T): T 
         }
     }
     try {
-        execute().use { block(it) }
+        awaitResponse(dispatcher).use { block(it) }
     } catch (e: IOException) {
         // La chiamata annullata fallisce con "Socket closed": e' l'annullamento, non un errore da riportare.
         currentCoroutineContext().ensureActive()

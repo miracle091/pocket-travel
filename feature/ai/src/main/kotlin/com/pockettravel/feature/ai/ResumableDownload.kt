@@ -1,5 +1,7 @@
 package com.pockettravel.feature.ai
 
+import com.pockettravel.core.data.awaitResponse
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -34,6 +36,7 @@ private val HTTP_CLIENT_ERRORS = 400..499
  */
 internal suspend fun resumableDownload(
     client: OkHttpClient,
+    dispatcher: CoroutineDispatcher,
     url: String,
     part: File,
     expectedBytes: Long,
@@ -45,8 +48,9 @@ internal suspend fun resumableDownload(
         .apply { if (existing > 0) header("Range", "bytes=$existing-") }
         .build()
     val call = client.newCall(request)
-    // execute() e le letture del corpo bloccano il thread: annullando la coroutine si annulla la chiamata, che le
-    // fa fallire subito. Unconfined: il gestore parte nel thread che annulla, anche se quello del download e' bloccato.
+    // Le letture del corpo bloccano il thread: annullando la coroutine si annulla la chiamata, che le fa fallire subito.
+    // Durante una richiesta DNS non basterebbe: per questo la risposta si aspetta con awaitResponse. Unconfined: il
+    // gestore parte nel thread che annulla, anche se quello del download e' bloccato.
     coroutineScope {
         val canceller = launch(Dispatchers.Unconfined) {
             try {
@@ -56,7 +60,7 @@ internal suspend fun resumableDownload(
             }
         }
         try {
-            call.execute().use { response ->
+            call.awaitResponse(dispatcher).use { response ->
                 if (!response.isSuccessful) throw failedResponse(response.code, part, existing, what)
                 val resumed = response.code == HTTP_PARTIAL_CONTENT && existing > 0
                 if (resumed) {

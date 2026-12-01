@@ -149,7 +149,7 @@ class FileBergamotModelManager internal constructor(
             onProgress(existing)
             return
         }
-        resumableDownload(okHttpClient, baseUrl + file.attachment, part, file.compressedBytes, file.fileName) { downloaded, _ ->
+        resumableDownload(okHttpClient, ioDispatcher, baseUrl + file.attachment, part, file.compressedBytes, file.fileName) { downloaded, _ ->
             onProgress(downloaded)
         }
     }

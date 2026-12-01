@@ -1,5 +1,9 @@
 package com.pockettravel.core.sync
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.Dispatcher
@@ -19,6 +23,8 @@ import java.io.File
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createTempDirectory
 
@@ -72,10 +78,41 @@ class SegmentedDownloadTest {
     }
 
     // Segmenti da 1000 byte: 5 segmenti; la soglia minima e' sotto la dimensione cosi' i file piccoli del test li usano.
-    private fun download(parallelism: Int = 3) = SegmentedDownload(OkHttpClient(), segmentBytes = 1000, parallelism = parallelism, minBytes = 100)
+    private fun download(parallelism: Int = 3) = SegmentedDownload(OkHttpClient(), Dispatchers.IO, segmentBytes = 1000, parallelism = parallelism, minBytes = 100)
 
     private fun fetch(downloader: SegmentedDownload = download(), url: String = server.url("/file").toString(), progress: MutableList<Long> = mutableListOf()) =
         runBlocking { downloader.fetch(url, part, data.size.toLong(), sha256, 1L) { progress += it } }
+
+    // La sonda o un segmento non vede l'annullamento, come una richiesta DNS senza risposta.
+    @Test
+    fun `una richiesta bloccata, della sonda o di un segmento, non trattiene l'annullamento`() {
+        listOf("bytes=0-0", "bytes=0-999").forEach { stuckRange ->
+            val started = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val client = OkHttpClient.Builder().addInterceptor { chain ->
+                if (chain.request().header("Range") == stuckRange) {
+                    started.countDown()
+                    release.await(BLOCK_SECONDS, TimeUnit.SECONDS)
+                    throw IOException("sbloccata")
+                }
+                chain.proceed(chain.request())
+            }.build()
+            val stuck = SegmentedDownload(client, Dispatchers.IO, segmentBytes = 1000, parallelism = 1, minBytes = 100)
+            try {
+                runBlocking {
+                    val job = launch(Dispatchers.IO) {
+                        stuck.fetch(server.url("/file").toString(), part, data.size.toLong(), sha256, 1L) { }
+                    }
+                    while (started.count > 0) delay(10)
+                    val start = System.nanoTime()
+                    job.cancelAndJoin()
+                    assertTrue(stuckRange, TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start) < BLOCK_SECONDS / 2)
+                }
+            } finally {
+                release.countDown()
+            }
+        }
+    }
 
     @Test
     fun `scarica a segmenti, riempie il file e toglie la mappa`() {
@@ -91,7 +128,7 @@ class SegmentedDownloadTest {
 
     @Test
     fun `un file sotto la soglia non fa nessuna richiesta`() {
-        val small = SegmentedDownload(OkHttpClient(), segmentBytes = 1000, parallelism = 2, minBytes = 10_000)
+        val small = SegmentedDownload(OkHttpClient(), Dispatchers.IO, segmentBytes = 1000, parallelism = 2, minBytes = 10_000)
 
         assertFalse(fetch(small))
 
@@ -261,11 +298,15 @@ class SegmentedDownloadTest {
         }
 
         try {
-            runBlocking { SegmentedDownload(OkHttpClient(), segmentBytes = huge / 2, parallelism = 1, minBytes = 100).fetch(server.url("/file").toString(), part, huge, sha256, 1L) { } }
+            runBlocking { SegmentedDownload(OkHttpClient(), Dispatchers.IO, segmentBytes = huge / 2, parallelism = 1, minBytes = 100).fetch(server.url("/file").toString(), part, huge, sha256, 1L) { } }
             fail("il file parziale non si puo' allungare a $huge byte")
         } catch (_: IOException) {
             // atteso
         }
         assertEquals("v1 $huge ${huge / 2} $sha256", SegmentedDownload.mapFile(part).readLines().firstOrNull())
+    }
+
+    private companion object {
+        const val BLOCK_SECONDS = 8L
     }
 }

@@ -1,6 +1,7 @@
 package com.pockettravel.core.sync
 
 import com.pockettravel.core.data.IoDispatcher
+import com.pockettravel.core.data.executeCancellable
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
@@ -114,20 +115,22 @@ class ManifestSignatureVerifier @Inject constructor(
     private fun publicKeyFor(url: String): String =
         if (url in PROJECT_URLS) SyncConfig.OFFICIAL_PUBLIC_KEY else SyncConfig.MANIFEST_PUBLIC_KEY
 
-    private suspend fun fetchSignature(url: String): ByteArray = withContext(ioDispatcher) {
+    private suspend fun fetchSignature(url: String): ByteArray {
         val host = URI(url).host
         require(host in SyncConfig.ALLOWED_MANIFEST_HOSTS) { "Host non ammesso per la firma: $host" }
-        okHttpClient.newCall(Request.Builder().url("$url.sig").build()).execute().use { response ->
-            if (!response.isSuccessful) {
-                // Errori temporanei del server: IOException, cosi' i worker riprovano; una firma assente (404) no.
-                if (isRetryableHttpStatus(response.code)) {
-                    throw IOException("Signature fetch failed: HTTP ${response.code}")
-                }
-                throw ManifestSignatureException("Firma non disponibile ($url.sig): HTTP ${response.code}")
-            }
+        return okHttpClient.newCall(Request.Builder().url("$url.sig").build()).executeCancellable(ioDispatcher) { response ->
+            if (!response.isSuccessful) throw signatureHttpError(url, response.code)
             response.body.readBodyAtMost(MAX_SIGNATURE_BYTES).also { if (it.isEmpty()) throw ManifestSignatureException("Firma vuota ($url.sig)") }
         }
     }
+
+    // Errori temporanei del server: IOException, cosi' i worker riprovano; una firma assente (404) no.
+    private fun signatureHttpError(url: String, code: Int): Exception =
+        if (isRetryableHttpStatus(code)) {
+            IOException("Signature fetch failed: HTTP $code")
+        } else {
+            ManifestSignatureException("Firma non disponibile ($url.sig): HTTP $code")
+        }
 
     internal companion object {
         /** Chiave di app-status.json nel PublishedAtStore: resta anche al cambio di catalogo. */

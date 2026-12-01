@@ -406,7 +406,7 @@ class RegionPackageDownloaderTest {
         val data = ByteArray(5000) { (it * 7).toByte() }
         val ranges = Collections.synchronizedList(mutableListOf<String>())
         serveRanges(data, ranges)
-        downloader.segmentedDownload = SegmentedDownload(OkHttpClient(), segmentBytes = 1000, parallelism = 2, minBytes = 100)
+        downloader.segmentedDownload = SegmentedDownload(OkHttpClient(), Dispatchers.IO, segmentBytes = 1000, parallelism = 2, minBytes = 100)
 
         downloader.downloadAndVerify(manifestFile(data), File(targetDir, "content.db"))
 
@@ -421,7 +421,7 @@ class RegionPackageDownloaderTest {
         val data = ByteArray(5000) { (it * 7).toByte() }
         val ranges = Collections.synchronizedList(mutableListOf<String>())
         serveRanges(data, ranges)
-        downloader.segmentedDownload = SegmentedDownload(OkHttpClient(), segmentBytes = 1000, parallelism = 2, minBytes = 100)
+        downloader.segmentedDownload = SegmentedDownload(OkHttpClient(), Dispatchers.IO, segmentBytes = 1000, parallelism = 2, minBytes = 100)
         File(targetDir, "content.db.part").writeBytes(data.copyOf(1500))
 
         downloader.downloadAndVerify(manifestFile(data), File(targetDir, "content.db"))

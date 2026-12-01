@@ -1,5 +1,9 @@
 package com.pockettravel.feature.ai
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.OkHttpClient
 import okhttp3.mockwebserver.MockResponse
@@ -14,6 +18,8 @@ import org.junit.Before
 import org.junit.Test
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
 
 class ResumableDownloadTest {
@@ -32,7 +38,7 @@ class ResumableDownloadTest {
     }
 
     private suspend fun download(expected: Long = data.size.toLong(), progress: MutableList<Pair<Long, Long>> = mutableListOf()) =
-        resumableDownload(OkHttpClient(), server.url("/f").toString(), part, expected, "prova") { done, total ->
+        resumableDownload(OkHttpClient(), Dispatchers.IO, server.url("/f").toString(), part, expected, "prova") { done, total ->
             progress += done to total
         }
 
@@ -136,5 +142,32 @@ class ResumableDownloadTest {
         server.enqueue(MockResponse().setResponseCode(200).setBody(Buffer().write(data)))
         download(expected = 0)
         assertEquals(1000L, part.length())
+    }
+
+    // La richiesta non vede l'annullamento, come una richiesta DNS senza risposta.
+    @Test
+    fun `una richiesta bloccata non trattiene l'annullamento`() = runBlocking {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val stuck = OkHttpClient.Builder().addInterceptor {
+            started.countDown()
+            release.await(BLOCK_SECONDS, TimeUnit.SECONDS)
+            throw IOException("sbloccata")
+        }.build()
+        try {
+            val job = launch(Dispatchers.IO) {
+                resumableDownload(stuck, Dispatchers.IO, server.url("/f").toString(), part, data.size.toLong(), "prova") { _, _ -> }
+            }
+            while (started.count > 0) delay(10)
+            val start = System.nanoTime()
+            job.cancelAndJoin()
+            assertTrue(TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start) < BLOCK_SECONDS / 2)
+        } finally {
+            release.countDown()
+        }
+    }
+
+    private companion object {
+        const val BLOCK_SECONDS = 8L
     }
 }

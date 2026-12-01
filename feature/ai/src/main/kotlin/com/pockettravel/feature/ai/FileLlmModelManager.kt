@@ -41,7 +41,7 @@ class FileLlmModelManager @Inject constructor(
     private val importLock = Mutex()
 
     // internal (non private): i test la sostituiscono con segmenti piccoli.
-    internal var segmentedDownload = SegmentedDownload(okHttpClient)
+    internal var segmentedDownload = SegmentedDownload(okHttpClient, ioDispatcher)
 
     // Un download alla volta per file: dopo "Annulla" e "Scarica" il worker vecchio puo' ancora essere nella lettura
     // di rete mentre il nuovo apre lo stesso .part; il nuovo aspetta che il vecchio finisca.
@@ -307,7 +307,7 @@ class FileLlmModelManager @Inject constructor(
         onProgress: suspend (bytesDownloaded: Long, totalBytes: Long) -> Unit,
     ) {
         modelsDir.reserveSpace(storageManager, definition.sizeBytes - existingBytes)
-        resumableDownload(okHttpClient, definition.url, partFile, definition.sizeBytes, "modello", onProgress)
+        resumableDownload(okHttpClient, ioDispatcher, definition.url, partFile, definition.sizeBytes, "modello", onProgress)
     }
 
     /**

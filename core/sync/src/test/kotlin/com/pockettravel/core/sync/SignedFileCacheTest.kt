@@ -3,6 +3,9 @@ package com.pockettravel.core.sync
 import com.pockettravel.core.sync.testing.FakePublishedAtStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.Headers
 import okhttp3.Interceptor
@@ -25,7 +28,9 @@ import java.security.KeyPairGenerator
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
 import java.util.Base64
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
 
 /** SignedFileCache con firme ECDSA vere e un sito finto che risponde 304 quando l'ETag e' quello attuale. */
@@ -214,5 +219,45 @@ class SignedFileCacheTest {
         assertEquals(body.decodeToString(), runBlocking { cache.saved(url) { it.decodeToString() } })
         assertEquals(body.decodeToString(), fetch())
         assertEquals(listOf(url to null, "$url.sig" to null), requested)
+    }
+
+    // La richiesta non vede l'annullamento, come una richiesta DNS senza risposta: il lucchetto si libera lo stesso.
+    @Test
+    fun `una richiesta annullata, del file o della firma, non blocca le letture dopo`() {
+        listOf(url, "$url.sig").forEach { stuckUrl ->
+            val started = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val stuck = client.newBuilder().apply {
+                interceptors().add(0) { chain ->
+                    if (chain.request().url.toString() == stuckUrl && started.count > 0) {
+                        started.countDown()
+                        release.await(BLOCK_SECONDS, TimeUnit.SECONDS)
+                        throw IOException("sbloccata")
+                    }
+                    chain.proceed(chain.request())
+                }
+            }.build()
+            val stuckCache = SignedFileCache(dir, stuck, ManifestSignatureVerifier(stuck, FakePublishedAtStore(), Dispatchers.IO), Dispatchers.IO)
+            suspend fun read() = stuckCache.fetch(url, httpError = { throw IOException("HTTP $it") }, emptyBody = { throw IOException("vuoto") }) {
+                it.decodeToString()
+            }
+            dir.listFiles().orEmpty().forEach(File::delete)
+            try {
+                runBlocking {
+                    val first = launch { runCatching { read() } }
+                    while (started.count > 0) delay(10)
+                    val start = System.nanoTime()
+                    first.cancelAndJoin()
+                    assertEquals(body.decodeToString(), read())
+                    assertTrue(stuckUrl, TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start) < BLOCK_SECONDS / 2)
+                }
+            } finally {
+                release.countDown()
+            }
+        }
+    }
+
+    private companion object {
+        const val BLOCK_SECONDS = 8L
     }
 }
