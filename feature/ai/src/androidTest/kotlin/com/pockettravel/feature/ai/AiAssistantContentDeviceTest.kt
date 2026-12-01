@@ -14,10 +14,21 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performFirstLinkClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.pockettravel.core.data.Weather
+import com.pockettravel.core.data.WeatherCondition
+import com.pockettravel.core.data.WeatherDay
+import com.pockettravel.core.data.WeatherResult
+import com.pockettravel.core.data.alerts.Alert
+import com.pockettravel.core.data.alerts.AlertKind
+import com.pockettravel.core.data.alerts.AlertLevel
+import com.pockettravel.core.data.alerts.AlertSource
+import com.pockettravel.core.data.alerts.RegionAlerts
+import com.pockettravel.core.ui.PlaceWeather
 import com.pockettravel.core.ui.PocketTravelTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,6 +36,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.time.LocalDate
 
 // Schermata dell'assistente con stato e azioni finti: conversazione, invio di una domanda e configurazione
 // quando non c'e' ancora un modello pronto. Nessun modello, rete o ViewModel reali.
@@ -98,6 +110,69 @@ class AiAssistantContentDeviceTest {
 
         compose.onNodeWithText("No, non serve").assertIsDisplayed()
         compose.onNodeWithText(context.getString(R.string.ai_thinking)).assertDoesNotExist()
+    }
+
+    private fun showAndRecordSources(uiState: AiUiState): List<Pair<String, String>> {
+        val opened = mutableListOf<Pair<String, String>>()
+        compose.setContent {
+            PocketTravelTheme(dynamicColor = false) {
+                AiAssistantContent(
+                    uiState = uiState,
+                    actions = noOpActions.copy(onOpenSource = { url, title -> opened += url to title }),
+                    onOpenOfficialSource = {},
+                )
+            }
+        }
+        return opened
+    }
+
+    @Test
+    fun weatherSourceOpensWithItsTitle() {
+        val today = LocalDate.of(2026, 12, 1)
+        val days = listOf(WeatherDay(today, WeatherCondition.CLEAR, 12.0, 5.0, null))
+        val forecast = PlaceWeather("Monaco", WeatherResult(Weather(10.0, WeatherCondition.CLEAR, days, today), System.currentTimeMillis()))
+        val opened = showAndRecordSources(
+            readyState().copy(askedQuestion = "Che tempo fa?", answer = AssistantAnswer("Sereno.", emptyList(), false, null, forecast = forecast)),
+        )
+
+        compose.onNodeWithText("Open-Meteo.com", substring = true).performScrollTo().performClick()
+
+        assertEquals(listOf("https://open-meteo.com/" to "Open-Meteo"), opened)
+    }
+
+    @Test
+    fun emergencyAlertOpensWithItsTitle() {
+        // Un titolo che non segue lo schema della fonte resta com'e' nel riquadro.
+        val alert = Alert(
+            id = "1", source = AlertSource.USGS, kind = AlertKind.EARTHQUAKE, level = AlertLevel.LOW, sourceLevel = null,
+            title = "Allerta di prova", details = null, startsAt = null, endsAt = null, area = null, areaName = null,
+            url = "https://example.org/allerta",
+        )
+        val opened = showAndRecordSources(
+            readyState().copy(
+                askedQuestion = "Terremoto, che faccio?",
+                emergencyCard = EmergencyCardState(null, RegionAlerts(listOf(alert), System.currentTimeMillis(), true)),
+            ),
+        )
+
+        compose.onNodeWithText("Allerta di prova").performScrollTo().performClick()
+
+        assertEquals(listOf("https://example.org/allerta" to "Allerta di prova"), opened)
+    }
+
+    @Test
+    fun modelCreditOpensWithTheModelName() {
+        val opened = showAndRecordSources(
+            readyState().copy(
+                askedQuestion = "Serve il visto?",
+                answer = AssistantAnswer("No.", emptyList(), false, null),
+                answerCredit = ModelCredit("Modello di prova", "https://example.org/modello"),
+            ),
+        )
+
+        compose.onNodeWithText("Modello di prova", substring = true).performScrollTo().performFirstLinkClick()
+
+        assertEquals(listOf("https://example.org/modello" to "Modello di prova"), opened)
     }
 
     @Test

@@ -49,7 +49,7 @@ fun AiAssistantScreen(
     voiceViewModel: VoiceInputViewModel = hiltViewModel(),
     readAloudViewModel: ReadAloudViewModel = hiltViewModel(),
     onOpenOfficialSource: (url: String) -> Unit = {},
-    // La voce di Wikipedia di un termine locale, dal suo foglio.
+    // Pagine con un titolo gia' noto: voce di Wikipedia di un termine locale, fonte del meteo o di un'allerta, modello.
     onOpenSource: (url: String, title: String) -> Unit = { _, _ -> },
     onNavigationRequest: (NavigationRequest) -> Unit = {},
     // Tocco su una fonte che risale a una sezione della guida della regione.
@@ -103,7 +103,7 @@ fun AiAssistantScreen(
     // "Chiedi all'assistente" dal foglio: siamo già nella scheda IA, la domanda va nel campo.
     GuideTermSheet(term = openTerm, onDismiss = { openTerm = null }, onOpenSource = onOpenSource, onAskAssistant = viewModel::onQuestionChanged)
     // Azioni create una volta: nuove a ogni token della risposta, ricomponevano anche le risposte gia' finite.
-    val actions = remember(viewModel, voiceViewModel, readAloudViewModel, regionId, onOpenGuideSource) {
+    val actions = remember(viewModel, voiceViewModel, readAloudViewModel, regionId, onOpenGuideSource, onOpenSource) {
         viewModel.toActions(regionId).copy(
             onQuestionChanged = { text ->
                 voiceViewModel.clearMessage()
@@ -123,6 +123,7 @@ fun AiAssistantScreen(
             onReadAloud = readAloudViewModel::toggle,
             onOpenGuideSource = onOpenGuideSource,
             onTermClick = { openTerm = it },
+            onOpenSource = onOpenSource,
         )
     }
     AiAssistantContent(
@@ -217,6 +218,8 @@ data class AiActions(
     val onOpenGuideSource: (GuideSourceTarget) -> Unit = {},
     // Tocco su un termine locale nel testo di una risposta: apre il suo foglio.
     val onTermClick: (GuideTerm) -> Unit = {},
+    // Pagina con un titolo gia' noto (fonte del meteo o di un'allerta, modello): si vede prima che il sito si carichi.
+    val onOpenSource: (url: String, title: String) -> Unit = { _, _ -> },
 )
 
 /** Le azioni della cronologia, dal ViewModel. */

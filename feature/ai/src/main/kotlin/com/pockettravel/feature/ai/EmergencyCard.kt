@@ -90,10 +90,10 @@ class EmergencyCardProvider @Inject constructor(
 }
 
 @Composable
-internal fun EmergencyCard(state: EmergencyCardState, onOpenSource: (url: String) -> Unit, modifier: Modifier = Modifier) {
+internal fun EmergencyCard(state: EmergencyCardState, onOpenSource: (url: String, title: String) -> Unit, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.m)) {
         state.entries?.let { EmergencyNumbersCard(it) }
-        state.alerts?.let { alerts -> AlertsCard(alerts, onOpenSource = { url, _ -> onOpenSource(url) }) }
+        state.alerts?.let { alerts -> AlertsCard(alerts, onOpenSource) }
     }
 }
 

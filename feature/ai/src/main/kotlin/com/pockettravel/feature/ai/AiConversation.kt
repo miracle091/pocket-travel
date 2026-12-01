@@ -94,7 +94,7 @@ internal fun Conversation(
             AskedPhoto(uiState.lastQuestionPhoto)
             QuestionBubble(asked)
         }
-        uiState.emergencyCard?.let { EmergencyCard(it, onOpenOfficialSource) }
+        uiState.emergencyCard?.let { EmergencyCard(it, actions.onOpenSource) }
         // Risposta: bolla a sinistra su superficie tonale; liveRegion perche' TalkBack annunci la
         // risposta (o l'errore) quando arriva, senza dover cercare dove e' comparsa. Non durante lo
         // streaming: ogni aggiornamento del testo parziale verrebbe riletto, la risposta si annuncia una

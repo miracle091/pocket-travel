@@ -128,7 +128,7 @@ internal fun AnswerContent(
         streaming -> Column {
             // Come la risposta finita: le risposte online arrivano in markdown, che non deve vedersi durante lo streaming.
             Text(remember(uiState.streamingText) { markdownToDisplayText(uiState.streamingText) }, style = MaterialTheme.typography.bodyLarge)
-            AiGeneratedLabel(uiState.answerCredit, onOpenOfficialSource)
+            AiGeneratedLabel(uiState.answerCredit, actions.onOpenSource)
         }
         // Alla prima domanda il modello si carica in memoria (fino a qualche decina di secondi per il 4B): una barra
         // dice che l'app sta lavorando e che la risposta arriva dopo.
@@ -198,7 +198,7 @@ internal fun ReadAloudButton(text: String, state: ReadAloudUiState, onReadAloud:
 // AI Act art. 50(1) e (2): ogni risposta, anche mentre arriva, dice che l'ha scritta un modello IA, e quale: il nome
 // apre la pagina del modello.
 @Composable
-private fun AiGeneratedLabel(credit: ModelCredit?, onOpenOfficialSource: (url: String) -> Unit) {
+private fun AiGeneratedLabel(credit: ModelCredit?, onOpenSource: (url: String, title: String) -> Unit) {
     val label = stringResource(R.string.ai_answer_generated)
     val linkColor = MaterialTheme.colorScheme.primary
     val text = remember(label, credit, linkColor) {
@@ -209,7 +209,7 @@ private fun AiGeneratedLabel(credit: ModelCredit?, onOpenOfficialSource: (url: S
                 val link = LinkAnnotation.Clickable(
                     tag = credit.url,
                     styles = TextLinkStyles(SpanStyle(color = linkColor, textDecoration = TextDecoration.Underline)),
-                ) { onOpenOfficialSource(credit.url) }
+                ) { onOpenSource(credit.url, credit.name) }
                 withLink(link) { append(credit.name) }
             }
         }
@@ -237,7 +237,7 @@ internal fun FinishedAnswer(answer: AssistantAnswer, credit: ModelCredit?, onOpe
         }
     }
     Text(text, style = MaterialTheme.typography.bodyLarge)
-    AiGeneratedLabel(credit, onOpenOfficialSource)
+    AiGeneratedLabel(credit, actions.onOpenSource)
     if (answer.partsChanged) {
         Text(
             stringResource(R.string.ai_answer_parts_changed),
@@ -248,7 +248,7 @@ internal fun FinishedAnswer(answer: AssistantAnswer, credit: ModelCredit?, onOpe
     }
     // I numeri delle previsioni si leggono nel riquadro, non nel testo del modello.
     answer.forecast?.let { forecast ->
-        WeatherCard(forecast, onOpenSource = { url, _ -> onOpenOfficialSource(url) }, modifier = Modifier.padding(top = Spacing.m))
+        WeatherCard(forecast, onOpenSource = actions.onOpenSource, modifier = Modifier.padding(top = Spacing.m))
     }
     if (answer.sourceCitations.isNotEmpty()) SourceCitations(answer.sourceCitations, answer.text, actions.resolveGuideSources, actions.onOpenGuideSource)
     if (answer.showOfficialSourceBanner) {

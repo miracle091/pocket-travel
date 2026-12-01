@@ -74,6 +74,8 @@ fun SelectedTextSheet(
         onReadAloud = readAloudViewModel::toggle,
         // Il foglio non apre la guida: le fonti restano testo.
         resolveGuideSources = { _, _ -> emptyMap() },
+        // Si apre il browser esterno, che usa il titolo del sito.
+        onOpenSource = { url, _ -> onOpenOfficialSource(url) },
     )
     val isReady = when (uiState.mode) {
         AiEngineMode.ON_DEVICE -> uiState.isModelDownloaded
