@@ -136,6 +136,12 @@ fun OfficialSource.urlFor(destination: String?): String {
     return if (iso3.isNullOrEmpty()) url else "$url/find-country/country/$iso3"
 }
 
+/** La fonte di [url], anche in inglese o della pagina di un paese ([urlFor]); null se non e' di una fonte. */
+fun officialSourceOf(url: String): OfficialSource? =
+    officialSourcesRegistry.firstOrNull {
+        url == it.url || url == it.urlEn || (it.url == VIAGGIARE_SICURI_URL && url.startsWith("$VIAGGIARE_SICURI_URL/"))
+    }
+
 /**
  * Ripiego per chi non ha un servizio del proprio paese: GOV.UK copre 226 destinazioni, e' aggiornato di continuo,
  * gratuito e con licenza aperta. Scritto per i cittadini britannici: sicurezza e salute valgono per tutti, i

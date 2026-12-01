@@ -77,4 +77,14 @@ class OfficialSourceTest {
         assertEquals(farnesina, farnesina.forLanguage("en"))
         assertEquals("https://www.viaggiaresicuri.it/find-country/country/THA", farnesina.forLanguage("en").urlFor("TH"))
     }
+
+    @Test
+    fun `la fonte si trova dal suo indirizzo, da quello inglese e dalla pagina di un paese`() {
+        val farnesina = checkNotNull(travelAdviceSourceFor("IT"))
+        assertEquals(farnesina, officialSourceOf(farnesina.url))
+        assertEquals(farnesina, officialSourceOf(farnesina.urlFor("TH")))
+        assertEquals("ENAC — Diritti dei passeggeri", officialSourceOf("https://www.enac.gov.it/en/passengers")?.name)
+        assertNull(officialSourceOf("https://www.viaggiaresicuri.it.esempio.org/find-country/country/THA"))
+        assertNull(officialSourceOf("https://example.org"))
+    }
 }

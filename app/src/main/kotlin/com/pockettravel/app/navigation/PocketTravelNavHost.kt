@@ -67,7 +67,7 @@ import com.pockettravel.app.onboarding.OnboardingViewModel
 import com.pockettravel.app.regions.LocalNavigatorViewModels
 import com.pockettravel.app.regions.NavigatorViewModels
 import com.pockettravel.app.updates.UpdateRequiredMessages
-import com.pockettravel.core.data.officialSourcesRegistry
+import com.pockettravel.core.data.officialSourceOf
 import com.pockettravel.core.ui.AppIcons
 import kotlinx.coroutines.flow.filterNotNull
 import com.pockettravel.core.ui.R as UiR
@@ -210,7 +210,7 @@ internal fun NavHostController.navigateTopLevel(route: Any) {
 }
 
 internal fun NavHostController.navigateToOfficialSource(url: String) {
-    val name = officialSourcesRegistry.firstOrNull { it.url == url || it.urlEn == url }?.forLanguage()?.name.orEmpty()
+    val name = officialSourceOf(url)?.forLanguage()?.name.orEmpty()
     navigate(InAppBrowserRoute(url, name))
 }
 
