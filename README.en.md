@@ -104,7 +104,7 @@ The models offered for each service, with the estimated cost of 100 questions, c
 |---|---|---|
 | [ChatGPT (OpenAI)](https://platform.openai.com/api-keys) | `gpt-6-luna` | `gpt-5.6-terra` |
 | [Mistral AI](https://console.mistral.ai/api-keys) | `mistral-small-latest` | `mistral-large-latest` |
-| [Gemini (Google)](https://aistudio.google.com/apikey) | `gemini-3.6-flash` | `gemini-4-argon` |
+| [Gemini (Google)](https://aistudio.google.com/apikey) | `gemini-3.5-flash-lite` | `gemini-3.6-flash`, `gemini-4-argon` |
 | [Claude (Anthropic)](https://platform.claude.com/settings/keys) | `claude-haiku-5-5` | `claude-sonnet-5-5` |
 | [Regolo.ai](https://dashboard.regolo.ai/) | `mistral-small-4-119b` | `qwen3.8-27b` |
 | [Scaleway](https://console.scaleway.com/iam/api-keys) | `mistral-small-3.2-24b-instruct-2506` | `mistral-medium-3.5-128b` |
@@ -118,9 +118,9 @@ The models offered for each service, with the estimated cost of 100 questions, c
 | [Cloudflare Workers AI](https://dash.cloudflare.com/?to=/:account/ai/workers-ai) | `@cf/google/gemma-4-26b-a4b-it` | `@cf/qwen/qwen3.8-27b` |
 | [Infomaniak](https://manager.infomaniak.com/v3/ng/products/cloud/ai-tools) | `mistralai/Mistral-Small-4-119B-2603` | `Qwen/Qwen3.5-397B-A17B-FP8` |
 
-In the app the services are grouped by what they do with the questions: **Questions not kept**, **Questions kept up to 30 days** (for abuse checks) and **Training on the free plan** (Mistral AI). **Privacy commitments** opens the chosen service's page. OpenRouter sends the question only to providers that don't keep it. Cloudflare, Infomaniak and Alibaba Cloud also ask for the account, product or workspace ID.
+In the app the services are grouped by what they do with the questions: **Questions not kept**, **Questions kept for abuse checks** (up to 55 days for Gemini, 30 for the others) and **Training on the free plan** (Mistral AI). **Privacy commitments** opens the chosen service's page. OpenRouter sends the question only to providers that don't keep it. Cloudflare, Infomaniak and Alibaba Cloud also ask for the account, product or workspace ID.
 
-Gemini also offers `gemini-3.5-flash-lite` (**Lighter**). When a model's daily quota runs out (the Gemini free plan allows 20 requests a day per model), **Automatic** sends the question to another model of the service and says so above the answer. With a chosen model, the quota message has buttons to ask the question again with another model or with the on-device model. `/model` in the question field lists the models and picks one (`/model automatic`, `/model device` or the name); typing `/` opens a menu above the field with the command, then the models. With **Other model** the app also suggests the service's other chat models that the account can use, with the estimated cost: the list is updated every week from the prices of [LiteLLM](https://github.com/BerriAI/litellm) and [models.dev](https://models.dev).
+OpenRouter also offers `inclusionai/ling-3.2-flash:free` (**Lighter**), free of charge: it is the only suggested model that works with a key without credit, which OpenRouter stops at $0 of spending. When a model's daily quota runs out (the Gemini free plan allows 20 requests a day per model), **Automatic** sends the question to another model of the service and says so above the answer. With a chosen model, the quota message has buttons to ask the question again with another model or with the on-device model. `/model` in the question field lists the models and picks one (`/model automatic`, `/model device` or the name); typing `/` opens a menu above the field with the command, then the models. With **Other model** the app also suggests the service's other chat models that the account can use, with the estimated cost: the list is updated every week from the prices of [LiteLLM](https://github.com/BerriAI/litellm) and [models.dev](https://models.dev).
 
 ## Screenshots
 
