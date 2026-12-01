@@ -158,6 +158,21 @@ class ScegliEstrattiTest(unittest.TestCase):
 
         self.assertEqual(sorted(chosen), ["centro", "nord-ovest"])
 
+    def test_un_figlio_con_il_poligono_del_genitore_non_lo_esclude(self):
+        # Come kaliningrad se il suo poligono mancasse ovunque: con quello prestato coprirebbe tutto il distretto.
+        kaliningrad = quadrato("kaliningrad", 0, 0, 20, 20, "nord-ovest")
+        kaliningrad["properties"]["poligono_del_genitore"] = True
+        index = {"features": [
+            quadrato("russia", 0, 0, 40, 20),
+            quadrato("nord-ovest", 0, 0, 20, 20, "russia"),
+            kaliningrad,
+            quadrato("centro", 20, 0, 40, 20, "russia"),
+        ]}
+
+        chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (10, 5, 25, 15))]
+
+        self.assertEqual(sorted(chosen), ["centro", "kaliningrad", "nord-ovest"])
+
     def test_genitore_coperto_in_parte_dai_figli_resta_escluso(self):
         # Come australia (39%): il resto del poligono e' quasi tutto mare.
         index = {"features": [

@@ -374,13 +374,16 @@ def scegli_estratti(index, bbox, iso=None, confine=None):
     poco_coperti = [(f["properties"]["id"], f["properties"]["urls"]["pbf"], anelli(f["geometry"]))
                     for f in features if f["properties"]["id"] in parents and f["properties"].get("parent")]
     poco_coperti = [(*c, rettangolo(c[2])) for c in poco_coperti]
-    leaves += [c for c in poco_coperti if copertura(c, leaves) < COPERTURA_MINIMA_DEI_FIGLI]
+    # Un poligono prestato e' quello di un antenato: non dice cosa copre l'estratto, quindi non esclude gli altri.
+    borrowed = {f["properties"]["id"] for f in features if f["properties"].get("poligono_del_genitore")}
+    leaves += [c for c in poco_coperti
+               if copertura(c, [x for x in leaves if x[0] not in borrowed]) < COPERTURA_MINIMA_DEI_FIGLI]
     # Composto = coperto per meta' o piu' da estratti piu' piccoli di tutto l'indice, non solo da quelli
     # che toccano il bbox: il bbox del Belgio tocca il mare di britain-and-ireland ma nessuna contea
     # inglese (si scaricherebbe tutta la Gran Bretagna; us per le Bahamas). Un'enclave non basta: il Marocco
     # contiene Ceuta e Melilla, il Sudafrica il Lesotho, e non per questo vanno scartati.
-    borrowed = {f["properties"]["id"] for f in features if f["properties"].get("poligono_del_genitore")}
-    chosen = [c for c in leaves if tocca_bbox(c[2], bbox) and (c[0] in borrowed or copertura(c, leaves) < 0.5)]
+    veri = [c for c in leaves if c[0] not in borrowed]
+    chosen = [c for c in leaves if tocca_bbox(c[2], bbox) and (c[0] in borrowed or copertura(c, veri) < 0.5)]
     if confine:
         chosen = [c for c in chosen if tocca_confine(c[2], confine)]
     if iso:

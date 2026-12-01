@@ -814,7 +814,7 @@ if [ "${GEOFABRIK_POI:-true}" = "true" ] && command -v osmium >/dev/null; then
     LOST_EXTRACTS="$(lost_extracts "$PUBLISHED_POI_EXTRACTS" "$POI_EXTRACTS")"
     if [ -n "$LOST_EXTRACTS" ]; then
       echo "::warning::$REGION_ID: estratti Geofabrik usati per i POI pubblicati e non piu' scelti: $LOST_EXTRACTS (ora: $POI_EXTRACTS)"
-      [ -z "${LOST_EXTRACTS_FILE:-}" ] || printf '%s\t%s\n' "$REGION_ID" "$LOST_EXTRACTS" >> "$LOST_EXTRACTS_FILE"
+      [ -z "${LOST_EXTRACTS_FILE:-}" ] || printf '%s\t%s\n' "$REGION_ID" "$LOST_EXTRACTS" >> "$LOST_EXTRACTS_FILE" || true
     fi
   else
     # Avviso nel riepilogo della run, non solo nel log: dal 2026-10-11 un poligono vuoto nell'indice di Geofabrik ha

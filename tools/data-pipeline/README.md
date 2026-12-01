@@ -142,9 +142,11 @@ toglie il job stesso.
 
 - Il campo `poi.extracts` del catalogo elenca gli estratti usati per i POI della regione. Se uno di quelli pubblicati
   non viene più scelto, `build-region.sh` stampa un `::warning::` e la pubblicazione continua; il riepilogo dello shard
-  ripete regione ed estratti. Geofabrik può aver diviso l'estratto in altri più piccoli, e allora i POI restano tutti;
-  altrimenti una parte della regione resta senza POI. Dopo la pubblicazione il confronto si fa con il nuovo elenco,
-  quindi l'avviso non si ripete. Le voci senza il campo non danno avvisi; con Overpass resta l'elenco pubblicato.
+  ripete regione ed estratti. L'avviso non indica sempre POI mancanti: Geofabrik può aver diviso l'estratto in altri
+  più piccoli, il rettangolo o il confine della regione può essere cambiato, oppure l'estratto era stato scelto solo
+  per un poligono preso dal genitore. Negli altri casi una parte della regione può restare senza POI. Dopo la
+  pubblicazione il confronto si fa con il nuovo elenco, quindi l'avviso non si ripete. Le voci senza il campo non danno
+  avvisi; con Overpass resta l'elenco pubblicato.
 - Se gli estratti non sono usabili, i POI vengono da Overpass, tile per tile. `geofabrik_pois.py --overpass` applica
   confine e sorelle sul nodo o sul `<center>` di Overpass, che per le vie aperte e le aree a C non è il punto
   sull'oggetto. La voce resta quindi senza `poi.borderRule` e `poi.scope`, e la run successiva rigenera i POI dagli
