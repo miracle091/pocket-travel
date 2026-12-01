@@ -369,6 +369,7 @@
     <string name="planner_type_address">Address</string>
     <string name="planner_type_coordinates">Coordinates</string>
     <string name="planner_short_link">The link is shortened and needs a network connection to be read. Open the link and paste the full link or the coordinates here</string>
+    <string name="planner_short_link_no_network">Could not read the link. Check the connection and tap Search on the keyboard to try again, or paste the full link or the coordinates here</string>
     <string name="planner_short_link_typed">To read the link, tap Search on the keyboard</string>
     <string name="planner_short_link_reading">Reading the link (%1$s)</string>
     <string name="planner_short_link_failed">The link does not lead to a readable place. Open the link and paste the full link or the coordinates here</string>

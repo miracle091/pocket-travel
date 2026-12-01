@@ -23,8 +23,8 @@ interface ShortLinkExpander {
 /** Lo stato del link breve scritto nella ricerca, con il servizio che lo legge. */
 data class ShortLinkState(val service: ShortLinkService, val step: ShortLinkStep)
 
-/** [TYPED]: scritto a mano, si legge con Cerca; [ASK]: si chiede il consenso; [UNREAD]: non letto, senza consenso o senza rete; [FAILED]: la risposta non ha un posto. */
-enum class ShortLinkStep { TYPED, ASK, READING, UNREAD, FAILED }
+/** [TYPED]: scritto a mano, si legge con Cerca; [ASK]: si chiede il consenso; [UNREAD]: non letto, senza consenso; [NO_NETWORK]: non letto, senza rete, e Cerca riprova; [FAILED]: la risposta non ha un posto. */
+enum class ShortLinkStep { TYPED, ASK, READING, UNREAD, NO_NETWORK, FAILED }
 
 /**
  * [ShortLinkExpander] con OkHttp, senza cookie ne' cache. I redirect si seguono a mano, perche' l'indirizzo di arrivo basta

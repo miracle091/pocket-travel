@@ -380,6 +380,7 @@
     <string name="planner_type_address">Indirizzo</string>
     <string name="planner_type_coordinates">Coordinate</string>
     <string name="planner_short_link">Il link è abbreviato e per leggerlo serve la rete. Apri il link e incolla qui il link completo o le coordinate</string>
+    <string name="planner_short_link_no_network">Impossibile leggere il link. Controlla la connessione e tocca Cerca sulla tastiera per riprovare, oppure incolla qui il link completo o le coordinate</string>
     <string name="planner_short_link_typed">Per leggere il link, tocca Cerca sulla tastiera</string>
     <string name="planner_short_link_reading">Lettura del link in corso (%1$s)</string>
     <string name="planner_short_link_failed">Il link non porta a un posto leggibile. Apri il link e incolla qui il link completo o le coordinate</string>

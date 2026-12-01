@@ -22,6 +22,7 @@ Oltre alle categorie di Keep a Changelog, la sezione "Cambiamenti incompatibili"
 - Allerte in corso: sotto il titolo riscritto di un'allerta di Meteoalarm compare anche quello originale in inglese, come chiedono i suoi termini. Nelle notifiche delle allerte si legge dopo averle espanse.
 - Fonti ufficiali: in inglese compaiono in inglese i nomi di OMS, Your Europe, ENAC, DFAE e della pagina sul passaporto. Anche i link di Your Europe, ENAC, DFAE e Agenzia delle Dogane e dei Monopoli aprono la pagina inglese.
 - Fonti ufficiali: aprendo dall'assistente la pagina di un paese su Viaggiare Sicuri, il titolo è il nome della fonte anche prima che il sito si carichi.
+- Navigatore: se un link abbreviato non si può leggere perché manca la rete, il messaggio dice di toccare Cerca per riprovare.
 - Catalogo, cambi e download delle nazioni e dei modelli di IA e della traduzione: con un DNS che non risponde, una richiesta annullata non blocca più quelle successive.
 - Meteo, allerte e consigli di viaggio del Regno Unito: con un DNS che non risponde, ogni richiesta si ferma entro 10 secondi e restano i dati salvati.
 - Punti di interesse della Russia: la pipeline usa di nuovo l'estratto di Geofabrik del distretto Nord-Ovest, escluso perché contiene quello di Kaliningrad, che ne copre solo una piccola parte. Senza, Russia - Nord europeo restava con i punti di interesse di prima. Le regioni interessate si aggiornano dalla prossima generazione dei punti di interesse.

@@ -268,7 +268,7 @@ class NavigationPlannerDestinationsTest : NavigationPlannerTestBase() {
         val viewModel = viewModel()
         viewModel.startSearch(PlannerField.TO)
 
-        listOf(shortUrl to step(ShortLinkStep.UNREAD), failing to step(ShortLinkStep.FAILED)).forEach { (url, expected) ->
+        listOf(shortUrl to step(ShortLinkStep.NO_NETWORK), failing to step(ShortLinkStep.FAILED)).forEach { (url, expected) ->
             viewModel.setQuery(url)
             repeat(2) {
                 viewModel.setSearchVisible(false)
@@ -517,7 +517,7 @@ class NavigationPlannerDestinationsTest : NavigationPlannerTestBase() {
         val viewModel = linkViewModel()
         viewModel.startSearch(PlannerField.TO)
         viewModel.setQuery(shortUrl)
-        assertEquals(step(ShortLinkStep.UNREAD), searched(viewModel).shortLink)
+        assertEquals(step(ShortLinkStep.NO_NETWORK), searched(viewModel).shortLink)
 
         shortLinks.answers[shortUrl] = louvrePoint
         viewModel.submitSearch()

@@ -571,7 +571,7 @@ class NavigationPlannerViewModel @Inject constructor(
 
     /** Il tasto Cerca della tastiera: legge il link breve scritto a mano e riprova quello non letto senza rete. */
     fun submitSearch() {
-        val retry = navigationPreferences.readShortLinks.value && shortLink.value?.step == ShortLinkStep.UNREAD
+        val retry = shortLink.value?.step == ShortLinkStep.NO_NETWORK
         linkSession.update { it.copy(typed = false, attempt = it.attempt + if (retry) 1 else 0) }
     }
 
@@ -855,7 +855,7 @@ class NavigationPlannerViewModel @Inject constructor(
         if (input != linkInput()) return
         when {
             // Senza rete non si ricorda niente: si riprova con Cerca o tornando sulla schermata.
-            reading is PlaceReading.ShortLink -> shortLink.value = ShortLinkState(service, ShortLinkStep.UNREAD)
+            reading is PlaceReading.ShortLink -> shortLink.value = ShortLinkState(service, ShortLinkStep.NO_NETWORK)
             reading is PlaceReading.Search -> _query.value = reading.text
             shared != null && link.url == sharedLink -> setDestination(shared)
             else -> {

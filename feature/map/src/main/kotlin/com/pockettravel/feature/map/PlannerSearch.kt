@@ -148,6 +148,7 @@ internal fun PlannerSearch(
 private fun noResultsText(query: String, shortLink: ShortLinkState?): String = when {
     shortLink?.step == ShortLinkStep.TYPED -> stringResource(R.string.planner_short_link_typed)
     shortLink?.step == ShortLinkStep.READING -> stringResource(R.string.planner_short_link_reading, shortLink.service.displayName)
+    shortLink?.step == ShortLinkStep.NO_NETWORK -> stringResource(R.string.planner_short_link_no_network)
     shortLink?.step == ShortLinkStep.FAILED -> stringResource(R.string.planner_short_link_failed)
     shortLink != null -> stringResource(R.string.planner_short_link)
     // HERE con il solo id del posto: non si legge neanche con la rete.
