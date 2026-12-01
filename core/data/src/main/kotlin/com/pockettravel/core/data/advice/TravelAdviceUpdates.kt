@@ -3,6 +3,7 @@ package com.pockettravel.core.data.advice
 import android.content.Context
 import com.pockettravel.core.data.IoDispatcher
 import com.pockettravel.core.data.WEATHER_MIN_REFRESH_MILLIS
+import com.pockettravel.core.data.executeWithin
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -74,7 +75,7 @@ class OnlineTravelAdviceUpdates(
     }
 
     // Si salva solo una risposta che si legge: una pagina di errore non sostituisce l'ultima buona.
-    private fun download(slug: String, file: File) {
+    private suspend fun download(slug: String, file: File) {
         attempts[slug] = clock.millis()
         try {
             val body = get(API_BASE + slug)
@@ -86,10 +87,11 @@ class OnlineTravelAdviceUpdates(
         }
     }
 
-    private fun get(url: String): String = client.newCall(Request.Builder().url(url).build()).execute().use { response ->
-        if (!response.isSuccessful) throw IOException("Consigli di viaggio: HTTP ${response.code} da $url")
-        response.body.string()
-    }
+    private suspend fun get(url: String): String =
+        client.newCall(Request.Builder().url(url).build()).executeWithin(CALL_TIMEOUT_SECONDS, ioDispatcher) { response ->
+            if (!response.isSuccessful) throw IOException("Consigli di viaggio: HTTP ${response.code} da $url")
+            response.body.string()
+        }
 
     // Prima in un file a parte, poi al suo posto: una scrittura interrotta non lascia una risposta troncata.
     private fun save(file: File, body: String) {

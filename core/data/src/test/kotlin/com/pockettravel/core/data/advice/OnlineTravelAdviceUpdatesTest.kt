@@ -2,6 +2,9 @@ package com.pockettravel.core.data.advice
 
 import com.pockettravel.core.data.WEATHER_MIN_REFRESH_MILLIS
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
@@ -22,6 +25,8 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.ZoneOffset
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 // OnlineTravelAdviceUpdates con un sito finto della GOV.UK Content API.
 class OnlineTravelAdviceUpdatesTest {
@@ -116,11 +121,39 @@ class OnlineTravelAdviceUpdatesTest {
         assertTrue(requested.isEmpty())
     }
 
+    // La chiamata non vede l'annullamento, come una richiesta DNS senza risposta.
+    @Test
+    fun aStuckRequestDoesNotHoldBackCancellation() = runBlocking {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val stuck = OkHttpClient.Builder().addInterceptor(
+            Interceptor {
+                started.countDown()
+                release.await(BLOCK_SECONDS, TimeUnit.SECONDS)
+                throw IOException("sbloccata")
+            },
+        ).build()
+        val updates = OnlineTravelAdviceUpdates(File(tempFolder.root, "advice"), stuck, Dispatchers.IO, clock)
+        try {
+            val load = launch { updates.latest("spain") }
+            while (started.count > 0) delay(10)
+            val start = System.nanoTime()
+            load.cancelAndJoin()
+            assertTrue(TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start) < BLOCK_SECONDS / 2)
+        } finally {
+            release.countDown()
+        }
+    }
+
     @Test
     fun comparesTheUtcDayWithThePackageDay() {
         val update = TravelAdviceUpdate(Instant.parse("2026-10-20T23:30:00Z"), "https://www.gov.uk/foreign-travel-advice/spain")
 
         assertTrue(update.isAfter(LocalDate.of(2026, 10, 19)))
         assertFalse(update.isAfter(LocalDate.of(2026, 10, 20)))
+    }
+
+    private companion object {
+        const val BLOCK_SECONDS = 8L
     }
 }
