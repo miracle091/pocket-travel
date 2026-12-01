@@ -5,7 +5,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.CookieJar
 import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -58,8 +58,9 @@ class HttpShortLinkExpander @Inject constructor(
         var reading: PlaceReading = link
         repeat(MAX_REQUESTS) {
             val next = reading as? PlaceReading.ShortLink ?: return reading
-            val answer = fetch(next.url.toHttpUrl(), readsPage = service == ShortLinkService.APPLE)
-            reading = answer.redirect?.let { readRedirect(it, service) } ?: readApplePage(answer.page)
+            // MAPY_HOST accetta anche nomi che OkHttp rifiuta.
+            val answer = next.url.toHttpUrlOrNull()?.let { fetch(it, readsPage = service == ShortLinkService.APPLE) }
+            reading = answer?.redirect?.let { readRedirect(it, service) } ?: readApplePage(answer?.page.orEmpty())
         }
         return reading.takeUnless { it is PlaceReading.ShortLink } ?: PlaceReading.Unreadable
     }

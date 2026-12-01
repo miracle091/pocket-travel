@@ -510,4 +510,21 @@ class NavigationPlannerDestinationsTest : NavigationPlannerTestBase() {
         searched(viewModel)
         assertEquals(emptyList<String>(), shortLinks.requests)
     }
+
+    @Test
+    fun `senza rete Cerca riprova il link, letto una volta non lo chiede piu'`() = runTest {
+        navigationPreferences.setReadShortLinks(true)
+        val viewModel = linkViewModel()
+        viewModel.startSearch(PlannerField.TO)
+        viewModel.setQuery(shortUrl)
+        assertEquals(step(ShortLinkStep.UNREAD), searched(viewModel).shortLink)
+
+        shortLinks.answers[shortUrl] = louvrePoint
+        viewModel.submitSearch()
+        assertEquals(listOf(louvre), searched(viewModel).results.map { it.place })
+
+        viewModel.submitSearch()
+        searched(viewModel)
+        assertEquals(listOf(shortUrl, shortUrl), shortLinks.requests)
+    }
 }

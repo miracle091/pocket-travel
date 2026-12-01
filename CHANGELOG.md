@@ -16,7 +16,7 @@ Oltre alle categorie di Keep a Changelog, la sezione "Cambiamenti incompatibili"
 
 ### Corretto
 - Navigatore: un link incollato con un nome da cercare, come quelli di Waze, HERE WeGo e Mapy, trova i posti con quel nome invece di «Nessun posto con questo nome».
-- Navigatore: il centro della mappa non vale più come destinazione nei link di Google Maps che cercano un nome, né in quelli vecchi con l'arrivo indicato per nome.
+- Navigatore: il centro della mappa non vale più come destinazione nei link di Google Maps del tipo `/maps/search/<nome>`, né in quelli vecchi con l'arrivo indicato per nome.
 - Mappa: con un DNS che non risponde, il download dei ritardi dei mezzi pubblici si ferma appena si chiude il riquadro della fermata, e comunque entro 30 secondi.
 - Assistente IA, motore Online: il testo sulla chiave API ora dice che la chiave è salvata solo sul dispositivo e inviata al servizio scelto insieme alle domande. Prima diceva che restava solo sul dispositivo.
 - Allerte in corso: sotto il titolo riscritto di un'allerta di Meteoalarm compare anche quello originale in inglese, come chiedono i suoi termini. Nelle notifiche delle allerte si legge dopo averle espanse.

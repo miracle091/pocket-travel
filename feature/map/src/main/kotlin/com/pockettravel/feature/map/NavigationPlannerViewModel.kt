@@ -569,8 +569,11 @@ class NavigationPlannerViewModel @Inject constructor(
         _query.value = text
     }
 
-    /** Il tasto Cerca della tastiera: legge il link breve scritto a mano. */
-    fun submitSearch() = linkSession.update { it.copy(typed = false) }
+    /** Il tasto Cerca della tastiera: legge il link breve scritto a mano e riprova quello non letto senza rete. */
+    fun submitSearch() {
+        val retry = navigationPreferences.readShortLinks.value && shortLink.value?.step == ShortLinkStep.UNREAD
+        linkSession.update { it.copy(typed = false, attempt = it.attempt + if (retry) 1 else 0) }
+    }
 
     /** «Consenti»: ricordato nelle Impostazioni; la ricerca riparte e legge il link. */
     fun allowShortLinks() = navigationPreferences.setReadShortLinks(true)
@@ -851,7 +854,7 @@ class NavigationPlannerViewModel @Inject constructor(
         val shared = (reading as? PlaceReading.Coordinates)?.takeIf { link.url == sharedLink && ids.isNotEmpty() }?.let { placeOf(it, ids) }
         if (input != linkInput()) return
         when {
-            // Senza rete non si ricorda niente: tornando sulla schermata si riprova.
+            // Senza rete non si ricorda niente: si riprova con Cerca o tornando sulla schermata.
             reading is PlaceReading.ShortLink -> shortLink.value = ShortLinkState(service, ShortLinkStep.UNREAD)
             reading is PlaceReading.Search -> _query.value = reading.text
             shared != null && link.url == sharedLink -> setDestination(shared)
@@ -952,7 +955,7 @@ class NavigationPlannerViewModel @Inject constructor(
 
 // Una ricerca aperta: [id] cambia a ogni apertura, cosi' lo stesso link condiviso di nuovo si legge di nuovo. [typed]: il
 // link e' scritto a mano e aspetta il tasto Cerca.
-private data class LinkSession(val id: Int = 0, val declined: Boolean = false, val typed: Boolean = false)
+private data class LinkSession(val id: Int = 0, val declined: Boolean = false, val typed: Boolean = false, val attempt: Int = 0)
 
 private data class LinkInput(val text: String, val searching: PlannerField?, val allowed: Boolean, val visible: Boolean, val session: LinkSession)
 

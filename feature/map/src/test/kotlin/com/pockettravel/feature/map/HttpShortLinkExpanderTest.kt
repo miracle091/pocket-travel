@@ -215,6 +215,38 @@ class HttpShortLinkExpanderTest {
         assertEquals(emptyList<Request>(), requests)
     }
 
+    @Test
+    fun `un host di Mapy non valido non si legge e non si contatta`() = runTest(dispatcher) {
+        listOf("https://xn--.mapy.cz/s/abc", "https://${"a".repeat(64)}.mapy.cz/s/abc").forEach { text ->
+            val link = readPlace(text) as PlaceReading.ShortLink
+            assertEquals(text, PlaceReading.Unreadable, expand(link))
+        }
+        assertEquals(emptyList<Request>(), requests)
+    }
+
+    // Solo per Apple si apre la pagina di un redirect senza posto: deve restare sui suoi domini.
+    @Test
+    fun `un redirect di Apple fuori dai suoi domini o senza https non si segue`() = runTest(dispatcher) {
+        listOf(
+            "http://192.168.1.1/",
+            "https://example.com/",
+            "http://maps.apple.com/place",
+            "https://maps.apple.com:8443/place",
+        ).forEach { target ->
+            requests.clear()
+            redirects[apple.url] = target
+            assertEquals(target, PlaceReading.Unreadable, expand(apple))
+            assertEquals(target, listOf(apple.url), urls())
+        }
+    }
+
+    @Test
+    fun `della pagina di Apple si leggono solo i primi 256 KB`() = runTest(dispatcher) {
+        val meta = "<meta property=\"place:location:latitude\" content=\"41.8902\"/><meta property=\"place:location:longitude\" content=\"12.4922\"/>"
+        pages[apple.url] = " ".repeat(256 * 1024) + meta
+        assertEquals(PlaceReading.Unreadable, expand(apple))
+    }
+
     private companion object {
         const val BLOCK_SECONDS = 4L
     }
