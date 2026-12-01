@@ -5,6 +5,7 @@ import com.pockettravel.core.data.IoDispatcher
 import com.pockettravel.core.data.RegionRepository
 import com.pockettravel.core.data.RegionStorage
 import com.pockettravel.core.data.WEATHER_MIN_REFRESH_MILLIS
+import com.pockettravel.core.data.executeWithin
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -15,8 +16,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -201,22 +200,14 @@ class OnlineAlertsRepository(
         }
     }
 
-    // execute() e le letture bloccano e non vedono la cancellazione: annullando la coroutine si annulla la chiamata, cosi'
-    // una fonte che non risponde non trattiene chi ha messo un timeout (la sospensione registra il gestore subito).
-    private suspend fun get(url: String, headers: Map<String, String> = emptyMap()): String = coroutineScope {
+    // Annullabile e con il tempo massimo anche durante una richiesta DNS, che OkHttp non interrompe: una fonte che non
+    // risponde non trattiene ne' chi ha messo un timeout ne' le allerte delle altre. Scaduto, e' un errore di rete.
+    private suspend fun get(url: String, headers: Map<String, String> = emptyMap()): String {
         val httpUrl = url.toHttpUrlOrNull() ?: throw IOException("Allerte: indirizzo non valido $url")
         val request = Request.Builder().url(httpUrl).apply { headers.forEach { (name, value) -> header(name, value) } }.build()
-        val call = client.newCall(request)
-        val canceller = launch(start = CoroutineStart.UNDISPATCHED) {
-            suspendCancellableCoroutine<Unit> { it.invokeOnCancellation { call.cancel() } }
-        }
-        try {
-            call.execute().use { response ->
-                if (!response.isSuccessful) throw IOException("Allerte: HTTP ${response.code} da $url")
-                response.body.string()
-            }
-        } finally {
-            canceller.cancel()
+        return client.newCall(request).executeWithin(CALL_TIMEOUT_SECONDS, ioDispatcher) { response ->
+            if (!response.isSuccessful) throw IOException("Allerte: HTTP ${response.code} da $url")
+            response.body.string()
         }
     }
 

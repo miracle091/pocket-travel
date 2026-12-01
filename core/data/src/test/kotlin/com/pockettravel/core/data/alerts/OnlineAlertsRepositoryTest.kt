@@ -25,10 +25,12 @@ import java.io.File
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
-import java.util.Collections
 import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
+import java.util.Collections
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 // OnlineAlertsRepository con un sito finto che risponde con le risposte vere salvate, e una mappa finta dell'Italia.
 class OnlineAlertsRepositoryTest {
@@ -49,6 +51,8 @@ class OnlineAlertsRepositoryTest {
     private var online = true
     private var failing: String? = null
     private var hanging: String? = null
+    private var stuck: String? = null
+    private val release = CountDownLatch(1)
     private var slowMillis = 0L
 
     private fun fixture(name: String) = checkNotNull(javaClass.classLoader?.getResource("alerts/$name")).readText()
@@ -61,6 +65,10 @@ class OnlineAlertsRepositoryTest {
             if (slowMillis > 0) Thread.sleep(slowMillis)
             if (!online) throw IOException("niente rete")
             if (failing?.let { it in url } == true) throw IOException("timeout di $failing")
+            if (stuck?.let { it in url } == true) {
+                release.await(STUCK_SECONDS, TimeUnit.SECONDS)
+                throw IOException("sbloccata")
+            }
             if (hanging?.let { it in url } == true) {
                 // Fonte che non risponde: si ferma solo quando la chiamata viene annullata.
                 val deadline = System.nanoTime() + 30_000_000_000L
@@ -228,5 +236,23 @@ class OnlineAlertsRepositoryTest {
         assertNull(repository.alerts("italia"))
         online = true
         assertTrue(repository.alerts("italia") != null)
+    }
+
+    // Tempo vero: l'attesa e' quella di 10 secondi del repository. La fonte non vede l'annullamento, come una richiesta DNS.
+    @Test
+    fun aSourceStuckOnDnsDoesNotHoldBackTheOthers() = runBlocking {
+        stuck = "gdacs"
+        try {
+            val started = System.nanoTime()
+            val result = checkNotNull(repository().alerts("italia"))
+            assertTrue(result.alerts.any { it.source == AlertSource.USGS })
+            assertTrue((System.nanoTime() - started) / 1_000_000_000 < STUCK_SECONDS - 2)
+        } finally {
+            release.countDown()
+        }
+    }
+
+    private companion object {
+        const val STUCK_SECONDS = 20L
     }
 }

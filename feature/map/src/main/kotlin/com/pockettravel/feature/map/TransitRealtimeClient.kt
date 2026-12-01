@@ -3,8 +3,8 @@ package com.pockettravel.feature.map
 import com.pockettravel.core.data.IoDispatcher
 import com.pockettravel.core.data.RealtimeFeed
 import com.pockettravel.core.data.decodeTripUpdates
+import com.pockettravel.core.data.executeWithin
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -12,7 +12,6 @@ import java.io.ByteArrayOutputStream
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
-import java.io.InterruptedIOException
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 import java.util.zip.GZIPInputStream
@@ -45,16 +44,13 @@ class HttpTransitRealtimeClient @Inject constructor(
             .header("User-Agent", APP_USER_AGENT)
             .build()
         val call = client.newCall(request)
-        // Anche qui il tempo massimo: quello di OkHttp non interrompe una richiesta DNS. Scaduto, e' un errore di rete.
-        return withTimeoutOrNull(TimeUnit.SECONDS.toMillis(CALL_TIMEOUT_SECONDS)) {
-            call.executeCancellable(ioDispatcher) { response ->
-                if (!response.isSuccessful) throw RealtimeHttpException(response.code)
-                val counted = CountingInputStream(response.body.byteStream())
-                val gzip = response.header("Content-Encoding").equals("gzip", ignoreCase = true)
-                val bytes = (if (gzip) GZIPInputStream(counted) else counted).use { readAtMost(call, it, MAX_REALTIME_BYTES) }
-                RealtimeDownload(decodeTripUpdates(unwrapBase64Body(bytes)), counted.count)
-            }
-        } ?: throw InterruptedIOException("timeout")
+        return call.executeWithin(CALL_TIMEOUT_SECONDS, ioDispatcher) { response ->
+            if (!response.isSuccessful) throw RealtimeHttpException(response.code)
+            val counted = CountingInputStream(response.body.byteStream())
+            val gzip = response.header("Content-Encoding").equals("gzip", ignoreCase = true)
+            val bytes = (if (gzip) GZIPInputStream(counted) else counted).use { readAtMost(call, it, MAX_REALTIME_BYTES) }
+            RealtimeDownload(decodeTripUpdates(unwrapBase64Body(bytes)), counted.count)
+        }
     }
 }
 

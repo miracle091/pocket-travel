@@ -1,6 +1,7 @@
 package com.pockettravel.feature.map
 
 import com.pockettravel.core.data.IoDispatcher
+import com.pockettravel.core.data.executeCancellable
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.CookieJar

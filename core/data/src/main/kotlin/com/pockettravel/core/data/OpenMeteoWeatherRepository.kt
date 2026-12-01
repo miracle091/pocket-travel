@@ -101,8 +101,8 @@ class OpenMeteoWeatherRepository(
         parseForecast(json, file.readText(), clock.instant())?.let { WeatherResult(it, file.lastModified()) }
     }.getOrNull()
 
-    private fun get(url: String): String =
-        client.newCall(Request.Builder().url(url).build()).execute().use { response ->
+    private suspend fun get(url: String): String =
+        client.newCall(Request.Builder().url(url).build()).executeWithin(CALL_TIMEOUT_SECONDS, ioDispatcher) { response ->
             if (!response.isSuccessful) throw IOException("Open-Meteo: HTTP ${response.code}")
             response.body.string()
         }

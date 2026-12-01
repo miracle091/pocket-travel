@@ -1,6 +1,11 @@
 package com.pockettravel.core.data
 
 import com.pockettravel.core.data.testing.InMemoryPreferencesFactory
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
@@ -16,11 +21,14 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.io.path.createTempDirectory
 
 // OpenMeteoWeatherRepository: coordinate e risposta gia' salvate, e il download con un client che risponde al posto di Open-Meteo.
@@ -172,5 +180,47 @@ class OpenMeteoWeatherRepositoryTest {
         cacheFile("city|IT|Roma").writeText(forecastBody())
 
         assertNull(newRepository().weather("city|IT|Milano") { null })
+    }
+
+    // Una chiamata che non vede l'annullamento, come una richiesta DNS senza risposta.
+    private fun stuck(started: CountDownLatch, release: CountDownLatch) = OkHttpClient.Builder().addInterceptor {
+        started.countDown()
+        release.await(BLOCK_SECONDS, TimeUnit.SECONDS)
+        throw IOException("sbloccata")
+    }.build()
+
+    @Test
+    fun `una chiamata bloccata non trattiene l'annullamento`() = runBlocking {
+        val started = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val repository = OpenMeteoWeatherRepository(cacheDir, files, stuck(started, release), json, Dispatchers.IO, clock)
+        try {
+            val load = launch { repository.weather("city|IT|Roma") { 41.9 to 12.5 } }
+            while (started.count > 0) delay(10)
+            val start = System.nanoTime()
+            load.cancelAndJoin()
+            assertTrue(TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start) < BLOCK_SECONDS / 2)
+        } finally {
+            release.countDown()
+        }
+    }
+
+    // Tempo vero: l'attesa e' quella di 10 secondi del repository.
+    @Test
+    fun `una chiamata bloccata finisce al tempo massimo e resta il meteo salvato`() = runBlocking {
+        staleCache("city|IT|Roma")
+        val release = CountDownLatch(1)
+        val repository = OpenMeteoWeatherRepository(cacheDir, files, stuck(CountDownLatch(1), release), json, Dispatchers.IO, clock)
+        try {
+            val start = System.nanoTime()
+            assertNotNull(repository.weather("city|IT|Roma") { 41.9 to 12.5 })
+            assertTrue(TimeUnit.NANOSECONDS.toSeconds(System.nanoTime() - start) < BLOCK_SECONDS - 2)
+        } finally {
+            release.countDown()
+        }
+    }
+
+    private companion object {
+        const val BLOCK_SECONDS = 20L
     }
 }
