@@ -13,6 +13,7 @@ Oltre alle categorie di Keep a Changelog, la sezione "Cambiamenti incompatibili"
 
 ### Modificato
 - Interfaccia: testi più chiari e formali, in italiano e in inglese. Per esempio «Come ti sposti» diventa «Modi di spostarsi», «Dove vuoi andare?» diventa «Cerca una destinazione», «Rivedi il tutorial» diventa «Introduzione» e, tra i modelli dei servizi online, «Più capace» diventa «Più accurato».
+- Assistente IA, motore Online: prezzi aggiornati di Regolo, Scaleway e Infomaniak, convertiti con il cambio BCE dell'1 dicembre 2026, e di Inceptron. Tolto `inclusionai/ling-3.2-flash:free` dai modelli di OpenRouter, che non lo offre più.
 
 ### Corretto
 - Navigatore: un link incollato con un nome da cercare, come quelli di Waze, HERE WeGo e Mapy, trova i posti con quel nome invece di «Nessun posto con questo nome».

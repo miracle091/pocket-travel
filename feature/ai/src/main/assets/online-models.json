@@ -20,16 +20,16 @@
   },
   "extraProviders": {
     "REGOLO": [
-      { "id": "mistral-small-4-119b", "role": "auto", "temperature": true, "vision": true, "inputUsdPerMTok": 0.22, "outputUsdPerMTok": 0.79 },
-      { "id": "qwen3.8-27b", "role": "capable", "temperature": true, "vision": true, "inputUsdPerMTok": 0.56, "outputUsdPerMTok": 3.81 }
+      { "id": "mistral-small-4-119b", "role": "auto", "temperature": true, "vision": true, "inputUsdPerMTok": 0.22, "outputUsdPerMTok": 0.76 },
+      { "id": "qwen3.8-27b", "role": "capable", "temperature": true, "vision": true, "inputUsdPerMTok": 0.55, "outputUsdPerMTok": 3.71 }
     ],
     "SCALEWAY": [
-      { "id": "mistral-small-3.2-24b-instruct-2506", "role": "auto", "temperature": true, "vision": true, "inputUsdPerMTok": 0.168, "outputUsdPerMTok": 0.393 },
-      { "id": "mistral-medium-3.5-128b", "role": "capable", "temperature": true, "vision": true, "inputUsdPerMTok": 1.682, "outputUsdPerMTok": 8.411 }
+      { "id": "mistral-small-3.2-24b-instruct-2506", "role": "auto", "temperature": true, "vision": true, "inputUsdPerMTok": 0.164, "outputUsdPerMTok": 0.382 },
+      { "id": "mistral-medium-3.5-128b", "role": "capable", "temperature": true, "vision": true, "inputUsdPerMTok": 1.636, "outputUsdPerMTok": 8.180 }
     ],
     "INCEPTRON": [
-      { "id": "zai-org/GLM-5.3-Flash", "role": "auto", "temperature": true, "vision": false, "inputUsdPerMTok": 0.15, "outputUsdPerMTok": 0.45 },
-      { "id": "zai-org/GLM-5.3", "role": "capable", "temperature": true, "vision": false, "inputUsdPerMTok": 1.20, "outputUsdPerMTok": 3.08 }
+      { "id": "zai-org/GLM-5.3-Flash", "role": "auto", "temperature": true, "vision": false, "inputUsdPerMTok": 0.16, "outputUsdPerMTok": 0.45 },
+      { "id": "zai-org/GLM-5.3", "role": "capable", "temperature": true, "vision": false, "inputUsdPerMTok": 1.00, "outputUsdPerMTok": 2.82 }
     ],
     "FIREWORKS": [
       { "id": "accounts/fireworks/models/glm-5p3-flash", "role": "auto", "temperature": true, "vision": true, "inputUsdPerMTok": 0.15, "outputUsdPerMTok": 0.50 },
@@ -44,8 +44,7 @@
     ],
     "OPENROUTER": [
       { "id": "openai/gpt-6-luna", "role": "auto", "temperature": false, "vision": true, "inputUsdPerMTok": 0.10, "outputUsdPerMTok": 0.50 },
-      { "id": "anthropic/claude-sonnet-5.5", "role": "capable", "temperature": false, "vision": true, "inputUsdPerMTok": 2.00, "outputUsdPerMTok": 10.00 },
-      { "id": "inclusionai/ling-3.2-flash:free", "role": "capable", "temperature": true, "vision": false, "inputUsdPerMTok": 0, "outputUsdPerMTok": 0 }
+      { "id": "anthropic/claude-sonnet-5.5", "role": "capable", "temperature": false, "vision": true, "inputUsdPerMTok": 2.00, "outputUsdPerMTok": 10.00 }
     ],
     "ZAI": [
       { "id": "glm-5.3-flash", "role": "auto", "temperature": true, "vision": true, "inputUsdPerMTok": 0.15, "outputUsdPerMTok": 0.50 },
@@ -60,8 +59,8 @@
       { "id": "@cf/qwen/qwen3.8-27b", "role": "capable", "temperature": true, "vision": true, "inputUsdPerMTok": 0.45, "outputUsdPerMTok": 3.20 }
     ],
     "INFOMANIAK": [
-      { "id": "mistralai/Mistral-Small-4-119B-2603", "role": "auto", "temperature": true, "vision": true, "inputUsdPerMTok": 0.25, "outputUsdPerMTok": 0.93 },
-      { "id": "Qwen/Qwen3.5-397B-A17B-FP8", "role": "capable", "temperature": true, "vision": true, "inputUsdPerMTok": 0.99, "outputUsdPerMTok": 4.46 }
+      { "id": "mistralai/Mistral-Small-4-119B-2603", "role": "auto", "temperature": true, "vision": true, "inputUsdPerMTok": 0.24, "outputUsdPerMTok": 0.89 },
+      { "id": "Qwen/Qwen3.5-397B-A17B-FP8", "role": "capable", "temperature": true, "vision": true, "inputUsdPerMTok": 0.95, "outputUsdPerMTok": 4.27 }
     ]
   }
 }
