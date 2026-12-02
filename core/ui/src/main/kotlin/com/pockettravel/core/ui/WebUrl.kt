@@ -2,19 +2,31 @@ package com.pockettravel.core.ui
 
 import java.net.IDN
 import java.net.URI
+import java.util.Locale
 
 // Gli indirizzi web arrivano da dati modificabili da chiunque (Wikidata, OSM) o dai database
 // scaricati: prima di aprirli nel browser o in un'altra app si lasciano passare solo http/https
 // con un host, scartando intent:, market:, content:, file:, javascript: e simili.
 fun isSafeWebUrl(url: String): Boolean {
     val uri = try {
-        URI(url.trim())
+        URI(codificaDopoLHost(url.trim()))
     } catch (_: Exception) {
         return false
     }
     val host = uri.host ?: uri.authority?.let(::internationalHost)
     return (uri.scheme.equals("https", ignoreCase = true) || uri.scheme.equals("http", ignoreCase = true)) &&
         !host.isNullOrEmpty()
+}
+
+private val schemaEHost = Regex("^([^/?#]*//[^/?#]*)(.*)$", RegexOption.DOT_MATCHES_ALL)
+private val caratteriDaCodificare = Regex("[|{}\\[\\]^`]")
+
+// URI rifiuta | { } [ ] ^ ` che i browser accettano in percorso, query e frammento. Solo per il controllo, e solo
+// dopo schema e host (che restano intatti), li si sostituisce con la forma %XX; l'indirizzo aperto non cambia.
+private fun codificaDopoLHost(url: String): String {
+    val parti = schemaEHost.matchEntire(url)?.groupValues ?: return url
+    val resto = parti[2].replace(caratteriDaCodificare) { "%%%02X".format(Locale.ROOT, it.value[0].code) }
+    return parti[1] + resto
 }
 
 // URI non riconosce come host un dominio con lettere non ASCII ("münchen.de"): lo si ricava dall'authority, senza

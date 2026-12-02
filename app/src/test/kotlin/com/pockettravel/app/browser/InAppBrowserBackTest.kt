@@ -126,7 +126,7 @@ class InAppBrowserBackTest : InAppBrowserTestBase() {
     fun `Riprova e la rotazione non usano l'indirizzo di un modulo che l'app non riapre`() {
         setOnline(true)
         scenario.onActivity { openPage("Titolo del sito") }
-        failPage(mainFrame = true, url = "$OTHER_URL?a={b}")
+        failPage(mainFrame = true, url = "$OTHER_URL?a=<b>")
         retry()
         assertEquals(URL, shadowOf(webView).lastLoadedUrl)
 
@@ -211,7 +211,7 @@ class InAppBrowserBackTest : InAppBrowserTestBase() {
             shadowOf(webView).pushEntryToHistory("about:blank")
             shadowOf(webView).pushEntryToHistory(OTHER_URL)
             openPage("Titolo del sito", OTHER_URL)
-            openPage("Titolo del sito", "$OTHER_URL?a={b}")
+            openPage("Titolo del sito", "$OTHER_URL?a=<b>")
             shadowOf(webView).webViewClient.onRenderProcessGone(webView, null)
         }
         retry()
