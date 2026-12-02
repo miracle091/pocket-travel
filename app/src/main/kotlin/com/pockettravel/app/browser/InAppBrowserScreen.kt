@@ -56,6 +56,7 @@ private enum class PageError { OFFLINE, UNAVAILABLE }
 
 /**
  * Lo stato di un WebView. Dopo un errore non cambia più: quel WebView si chiude, e i suoi eventi in ritardo non contano.
+ * Lo stesso dopo [close], quando Indietro apre la pagina di prima in un altro WebView.
  * [sourceTitle] è il titolo finché il sito non ne dà uno.
  */
 private class BrowserPage(
@@ -72,20 +73,25 @@ private class BrowserPage(
         private set
     var opened = false
         private set
+    private var closed = false
+
+    fun close() {
+        closed = true
+    }
 
     fun onStarted() {
         if (error == null) isLoading = true
     }
 
     fun onOpened(url: String) {
-        if (error == null) {
+        if (error == null && !closed) {
             opened = true
             onUrl(url)
         }
     }
 
     fun onLinkTapped() {
-        if (error == null) onTapped()
+        if (error == null && !closed) onTapped()
     }
 
     fun onFinished(pageTitle: String?) {
@@ -95,7 +101,7 @@ private class BrowserPage(
 
     /** [url] è la pagina da riaprire con Riprova, [pages] le pagine del WebView, dove torna Indietro. */
     fun onError(newError: PageError, url: String? = null, pages: List<String> = emptyList()) {
-        if (error == null) {
+        if (error == null && !closed) {
             url?.let(onUrl)
             onFailed(pages)
             error = newError
@@ -143,6 +149,7 @@ fun InAppBrowserScreen(url: String, title: String, onBack: () -> Unit) {
             page.error == null && view?.canGoBack() == true -> view.goBack()
             earlier.isNotEmpty() -> {
                 reopened = if (page.error == null) emptySet() else reopened + (earlier.last() to currentUrl)
+                page.close()
                 currentUrl = earlier.last()
                 earlier = earlier.dropLast(1)
                 attempt++
@@ -205,6 +212,7 @@ private fun browserWebView(context: Context, page: BrowserPage) =
 private class BrowserClient(private val page: BrowserPage) : WebViewClient() {
     private var refusedUrl: String? = null
     private var httpErrorUrl: String? = null
+    private var preloadErrorUrl: String? = null
 
     // Blocca ogni schema diverso da http/https (intent:, market:, content:, file:,
     // javascript:...), anche nei reindirizzamenti: l'indirizzo iniziale viene da
@@ -226,6 +234,15 @@ private class BrowserClient(private val page: BrowserPage) : WebViewClient() {
         // Di solito una pagina rifiutata non arriva qui: l'indirizzo era di un'altra risorsa, per esempio un'immagine.
         if (openedUrl == refusedUrl) refusedUrl = null
         page.onOpened(openedUrl)
+        // Con la copia in cache del service worker l'indirizzo e' quello del sito; senza, e' la pagina di errore.
+        // Si legge qui e non alla fine della pagina, che sul WebView 133 puo' arrivare prima, con la pagina di prima.
+        if (openedUrl == preloadErrorUrl) {
+            view.evaluateJavascript("location.href") { href ->
+                if (openedUrl == preloadErrorUrl && ERROR_PAGES.any(href::startsWith)) {
+                    page.onError(pageErrorFor(view.context), openedUrl, view.pages())
+                }
+            }
+        }
     }
 
     // Solo la pagina intera: un'immagine che non si carica non la nasconde. Vale anche se la connessione cade a meta':
@@ -235,6 +252,12 @@ private class BrowserClient(private val page: BrowserPage) : WebViewClient() {
         // ERROR_UNSAFE_RESOURCE arriva quando si chiude l'avviso di Navigazione sicura, dopo il ritorno alla pagina
         // di prima.
         if (request.isForPage() && error?.errorCode != ERROR_UNSAFE_RESOURCE) {
+            // Se il precaricamento di un service worker fallisce, il sito puo' servire lo stesso una copia in cache: lo
+            // dice location.href quando la pagina entra nella cronologia, e la schermata dell'app non deve coprirla.
+            if (request.isPreload()) {
+                preloadErrorUrl = request.url.toString()
+                return
+            }
             page.onError(pageErrorFor(view.context), request.url.toString(), view.pages())
         }
     }
@@ -263,6 +286,9 @@ private class BrowserClient(private val page: BrowserPage) : WebViewClient() {
                     page.onError(PageError.UNAVAILABLE, loadedUrl, view.pages())
                 }
             }
+            // Lo controlla doUpdateVisitedHistory: qui la copia in cache del service worker puo' non essere ancora aperta.
+            // Limite: se il service worker poi non apre niente (risposta 204), la prima pagina resta bianca.
+            preloadErrorUrl -> Unit
             // Finito senza aprire niente, per esempio con un 204: resterebbe una pagina bianca.
             else -> if (!page.opened) page.onError(PageError.UNAVAILABLE)
         }
@@ -279,6 +305,9 @@ private class BrowserClient(private val page: BrowserPage) : WebViewClient() {
     // anche li', ma la pagina visibile e' un'altra.
     private fun WebResourceRequest.isForPage() =
         isForMainFrame && requestHeaders.orEmpty().keys.none { it.equals("Sec-Purpose", ignoreCase = true) }
+
+    private fun WebResourceRequest.isPreload() =
+        requestHeaders.orEmpty().keys.any { it.equals("Service-Worker-Navigation-Preload", ignoreCase = true) }
 
     // Un evento puo' arrivare quando il WebView e' gia' chiuso: la cronologia e' vuota, ma con l'indice 0.
     private fun WebView.pages(): List<String> {

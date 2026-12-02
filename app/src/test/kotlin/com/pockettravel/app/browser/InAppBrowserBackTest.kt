@@ -1,5 +1,6 @@
 package com.pockettravel.app.browser
 
+import android.webkit.ValueCallback
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onNodeWithText
 import com.pockettravel.app.R
@@ -373,6 +374,43 @@ class InAppBrowserBackTest : InAppBrowserTestBase() {
         open(FIRST_URL)
         goBack()
         assertEquals(1, exits)
+    }
+
+    // La risposta di location.href puo' arrivare dopo che Indietro ha chiuso il WebView.
+    @Test
+    fun `un controllo arrivato dopo Indietro non cambia la pagina riaperta`() {
+        scenario.onActivity {
+            shadowOf(webView).pushEntryToHistory(URL)
+            openPage("Titolo del sito")
+            shadowOf(webView).pushEntryToHistory(OTHER_URL)
+            openPage("Altro titolo", OTHER_URL)
+        }
+        failCertificate(THIRD_URL)
+        goBack()
+        useCurrentWebView()
+        assertEquals(OTHER_URL, shadowOf(webView).lastLoadedUrl)
+
+        lateinit var late: ValueCallback<String>
+        scenario.onActivity {
+            val client = shadowOf(webView).webViewClient
+            client.onPageStarted(webView, OTHER_URL, null)
+            client.onReceivedError(
+                webView,
+                request(true, OTHER_URL, mapOf("Service-Worker-Navigation-Preload" to "true")),
+                null,
+            )
+            client.doUpdateVisitedHistory(webView, OTHER_URL, false)
+            late = checkNotNull(shadowOf(webView).lastEvaluatedJavascriptCallback)
+        }
+        goBack()
+        useCurrentWebView()
+        assertEquals(URL, shadowOf(webView).lastLoadedUrl)
+
+        scenario.onActivity { late.onReceiveValue(ANDROID_ERROR_PAGE) }
+        compose.waitForIdle()
+        scenario.recreate()
+        showBrowser()
+        assertEquals(URL, shadowOf(webView).lastLoadedUrl)
     }
 
     @Test

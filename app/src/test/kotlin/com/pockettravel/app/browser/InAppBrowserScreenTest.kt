@@ -120,6 +120,117 @@ class InAppBrowserScreenTest : InAppBrowserTestBase() {
         assertNotNull(currentWebView())
     }
 
+    /** Il precaricamento fallisce; la schermata dell'app aspetta la fine della pagina, poi legge [href] (JSON). */
+    private fun failPreload(href: String, headerName: String = "service-worker-navigation-preload") {
+        val client = shadowOf(webView).webViewClient
+        scenario.onActivity {
+            client.onPageStarted(webView, URL, null)
+            client.onReceivedError(webView, request(true, headers = mapOf(headerName to "true")), null)
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.browser_unavailable_title)).assertDoesNotExist()
+        compose.onNodeWithText(text(R.string.browser_offline)).assertDoesNotExist()
+        scenario.onActivity {
+            openPage("Titolo del sito")
+            shadowOf(webView).lastEvaluatedJavascriptCallback.onReceiveValue(href)
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun `un precaricamento fallito con la copia in cache del service worker lascia la pagina del sito`() {
+        setOnline(true)
+        failPreload("\"$URL\"")
+
+        compose.onNodeWithText(text(R.string.browser_unavailable_title)).assertDoesNotExist()
+        compose.onNodeWithText("Titolo del sito").assertIsDisplayed()
+        assertNotNull(currentWebView())
+    }
+
+    @Test
+    fun `un precaricamento fallito senza copia in cache mostra la schermata dell'app`() {
+        setOnline(true)
+        failPreload(ANDROID_ERROR_PAGE)
+
+        compose.onNodeWithText(text(R.string.browser_unavailable_title)).assertIsDisplayed()
+        compose.onNodeWithText(SOURCE).assertIsDisplayed()
+        assertNull(currentWebView())
+    }
+
+    @Test
+    fun `un precaricamento fallito senza copia in cache e senza rete dice che il dispositivo e' offline`() {
+        setOnline(false)
+        failPreload(ANDROID_ERROR_PAGE)
+
+        compose.onNodeWithText(text(R.string.browser_offline)).assertIsDisplayed()
+        assertNull(currentWebView())
+    }
+
+    @Test
+    fun `un precaricamento fallito si controlla anche se la pagina finisce prima di lasciare quella di prima`() {
+        setOnline(true)
+        val client = shadowOf(webView).webViewClient
+        scenario.onActivity {
+            openPage("Prima pagina", FIRST_URL)
+            client.onPageStarted(webView, URL, null)
+            client.onReceivedError(
+                webView,
+                request(true, headers = mapOf("Service-Worker-Navigation-Preload" to "true")),
+                null,
+            )
+            // Sul WebView 133 la fine della pagina puo' arrivare mentre location.href e' ancora la pagina di prima.
+            finishPage("Titolo del sito")
+            val onFinish = shadowOf(webView).lastEvaluatedJavascriptCallback
+            onFinish?.onReceiveValue("\"$FIRST_URL\"")
+            client.doUpdateVisitedHistory(webView, URL, false)
+            val onHistory = shadowOf(webView).lastEvaluatedJavascriptCallback
+            assertNotSame(onFinish, onHistory)
+            onHistory.onReceiveValue(ANDROID_ERROR_PAGE)
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText(text(R.string.browser_unavailable_title)).assertIsDisplayed()
+        assertNull(currentWebView())
+    }
+
+    @Test
+    fun `la prima pagina che finisce prima di aprire la copia in cache del service worker non mostra la schermata`() {
+        setOnline(true)
+        val client = shadowOf(webView).webViewClient
+        scenario.onActivity {
+            client.onPageStarted(webView, URL, null)
+            client.onReceivedError(
+                webView,
+                request(true, headers = mapOf("Service-Worker-Navigation-Preload" to "true")),
+                null,
+            )
+            finishPage("")
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.browser_unavailable_title)).assertDoesNotExist()
+
+        scenario.onActivity {
+            openPage("Titolo del sito")
+            shadowOf(webView).lastEvaluatedJavascriptCallback.onReceiveValue("\"$URL\"")
+        }
+        compose.waitForIdle()
+        compose.onNodeWithText(text(R.string.browser_unavailable_title)).assertDoesNotExist()
+        compose.onNodeWithText("Titolo del sito").assertIsDisplayed()
+    }
+
+    @Test
+    fun `un errore della pagina senza l'intestazione del precaricamento si mostra subito`() {
+        setOnline(true)
+        scenario.onActivity {
+            val client = shadowOf(webView).webViewClient
+            client.onPageStarted(webView, URL, null)
+            client.onReceivedError(webView, request(true, headers = mapOf("Accept" to "text/html")), null)
+        }
+        compose.waitForIdle()
+
+        compose.onNodeWithText(text(R.string.browser_unavailable_title)).assertIsDisplayed()
+    }
+
     @Test
     fun `se la prima pagina finisce senza aprirsi non resta bianca`() {
         scenario.onActivity { finishPage("") }
@@ -250,6 +361,19 @@ class InAppBrowserScreenTest : InAppBrowserTestBase() {
         // Se poi si apre davvero e non riesce, l'errore si vede.
         failPage(mainFrame = true, url = OTHER_URL)
         compose.onNodeWithText(text(R.string.browser_offline)).assertIsDisplayed()
+    }
+
+    @Test
+    fun `il caricamento in anticipo si riconosce anche con l'intestazione in minuscolo`() {
+        setOnline(false)
+        scenario.onActivity {
+            openPage("Titolo del sito")
+            val client = shadowOf(webView).webViewClient
+            client.onPageStarted(webView, OTHER_URL, null)
+            client.onReceivedError(webView, request(true, OTHER_URL, mapOf("sec-purpose" to "prefetch")), null)
+            finishPage("Titolo del sito", OTHER_URL)
+        }
+        assertPageStays()
     }
 
     @Test
