@@ -108,6 +108,7 @@ internal fun AiSettingsContent(
                         Text(stringResource(R.string.ai_api_key_saved), modifier = Modifier.weight(1f))
                         TextButton(onClick = { showRemoveKeyConfirm = true }) { Text(stringResource(R.string.ai_remove_key)) }
                     }
+                    ApiKeyNotVerifiedNotice(uiState)
                 }
                 SharePersonalDataSwitch(uiState.sharesPersonalData, actions.onSharesPersonalDataChanged)
                 SettingSwitch(R.string.ai_online_photos_title, R.string.ai_online_photos_hint, uiState.sendsPhotos, actions.onSendsPhotosChanged)

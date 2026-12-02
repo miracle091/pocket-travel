@@ -75,6 +75,8 @@
     <string name="ai_delete_model_message">To use the on-device AI assistant again, download the model again</string>
     <string name="ai_settings_hint">The AI tab appears on every region page after a model is downloaded or an API key is entered</string>
     <string name="ai_api_key_saved">API key saved</string>
+    <string name="ai_api_key_rejected">%1$s rejected the key: check that you copied all of it</string>
+    <string name="ai_api_key_not_verified">Key not verified yet: %1$s did not reply. If answers do not arrive, check the key</string>
     <string name="ai_model_downloaded">Downloaded</string>
     <string name="ai_remove_key_title">Remove the API key?</string>
     <string name="ai_remove_key_message">To use the online AI assistant again, enter the key again</string>

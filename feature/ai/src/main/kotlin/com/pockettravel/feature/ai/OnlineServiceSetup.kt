@@ -170,6 +170,8 @@ internal fun ApiKeySetup(uiState: AiUiState, actions: AiActions) {
             label = { Text(stringResource(R.string.ai_api_key_label)) },
             placeholder = provider.keyPrefix?.let { prefix -> { Text(stringResource(R.string.ai_api_key_placeholder, prefix)) } },
             textObfuscationMode = if (isKeyVisible) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+            isError = uiState.apiKeyCheck == ApiKeyCheck.REJECTED,
+            supportingText = rejectedKeyText(uiState),
             // Password e senza correzione: la tastiera non deve memorizzare ne' suggerire la chiave.
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
             trailingIcon = {
@@ -185,7 +187,7 @@ internal fun ApiKeySetup(uiState: AiUiState, actions: AiActions) {
         )
         Button(
             onClick = actions.onSaveApiKey,
-            enabled = uiState.apiKeyInput.isNotBlank() && (provider.terms.idField == null || isValidAccountId(uiState.accountIdInput)),
+            enabled = canSaveApiKey(uiState),
         ) {
             Text(stringResource(R.string.ai_api_key_save))
         }
@@ -389,3 +391,14 @@ private fun ModelChoiceRow(selected: Boolean, title: String, description: String
         content = { Text(title) },
     )
 }
+
+private fun canSaveApiKey(uiState: AiUiState): Boolean =
+    !uiState.isCheckingApiKey && uiState.apiKeyInput.isNotBlank() &&
+        (uiState.onlineProvider.terms.idField == null || isValidAccountId(uiState.accountIdInput))
+
+private fun rejectedKeyText(uiState: AiUiState): (@Composable () -> Unit)? =
+    if (uiState.apiKeyCheck == ApiKeyCheck.REJECTED) {
+        { Text(stringResource(R.string.ai_api_key_rejected, uiState.onlineProvider.displayName)) }
+    } else {
+        null
+    }

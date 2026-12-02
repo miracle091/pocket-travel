@@ -164,6 +164,18 @@ internal fun DownloadedModelChoice(uiState: AiUiState, other: LlmModelDefinition
     }
 }
 
+/** Chiave salvata senza poterla provare (senza rete o con il servizio che non risponde): sparisce quando la prova riesce. */
+@Composable
+internal fun ApiKeyNotVerifiedNotice(uiState: AiUiState, modifier: Modifier = Modifier) {
+    if (uiState.apiKeyCheck != ApiKeyCheck.NOT_VERIFIED) return
+    Text(
+        stringResource(R.string.ai_api_key_not_verified, uiState.onlineProvider.displayName),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = modifier,
+    )
+}
+
 // La scheda IA c'e' perche' una chiave e' salvata, ma il motore scelto e' "Sul dispositivo" senza modello:
 // si ricorda la chiave, per usarla subito, e la si puo' togliere se e' scaduta.
 @Composable

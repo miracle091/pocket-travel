@@ -42,15 +42,26 @@ class OnlineModelAvailability @Inject constructor(
         // Senza redirect: OkHttp toglie Authorization verso un altro host, non x-api-key. Un 3xx vale come errore.
         okHttpClient.newBuilder().followRedirects(false).followSslRedirects(false).build()
             .newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw IOException("Elenco dei modelli non disponibile (HTTP ${response.code})")
+            if (!response.isSuccessful) {
+                val errorBody = response.peekBody(MAX_ERROR_BODY_BYTES).string()
+                if (response.code == HTTP_FORBIDDEN || isApiKeyRejected(response.code, errorBody)) {
+                    throw ApiKeyRejectedException(response.code)
+                }
+                throw IOException("Elenco dei modelli non disponibile (HTTP ${response.code})")
+            }
             parseModelIds(json, response.body.string())
         }
     }
 
     private companion object {
         const val ANTHROPIC_VERSION = "2023-06-01"
+        const val HTTP_FORBIDDEN = 403
+        const val MAX_ERROR_BODY_BYTES = 8 * 1024L
     }
 }
+
+/** Il servizio ha rifiutato la chiave (HTTP 401, 403 o il 400 di Gemini): non e' un problema di rete. */
+class ApiKeyRejectedException(code: Int) : IOException("Chiave rifiutata (HTTP $code)")
 
 /**
  * Nomi dei modelli in una risposta `/models` (`{"data": [{"id": ...}]}`, uguale per tutti e quattro i servizi);

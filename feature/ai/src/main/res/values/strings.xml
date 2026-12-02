@@ -75,6 +75,8 @@
     <string name="ai_delete_model_message">Per usare di nuovo l\'assistente IA sul dispositivo, è necessario scaricare di nuovo il modello</string>
     <string name="ai_settings_hint">La scheda IA compare nella pagina di ogni regione dopo il download di un modello o l\'inserimento di una chiave API</string>
     <string name="ai_api_key_saved">Chiave API salvata</string>
+    <string name="ai_api_key_rejected">%1$s ha rifiutato la chiave: controlla di averla copiata per intero</string>
+    <string name="ai_api_key_not_verified">Chiave non ancora verificata: %1$s non ha risposto. Se le risposte non arrivano, controlla la chiave</string>
     <string name="ai_model_downloaded">Scaricato</string>
     <string name="ai_remove_key_title">Rimuovere la chiave API?</string>
     <string name="ai_remove_key_message">Per usare di nuovo l\'assistente IA online, è necessario inserire di nuovo la chiave</string>

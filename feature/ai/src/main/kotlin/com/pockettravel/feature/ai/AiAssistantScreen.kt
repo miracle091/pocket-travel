@@ -284,6 +284,7 @@ internal fun AiAssistantContent(
     Column(modifier = Modifier.fillMaxSize()) {
         AssistantHeader(uiState = uiState, isReady = isReady, actions = actions)
         if (isReady) {
+            if (uiState.mode == AiEngineMode.ONLINE) ApiKeyNotVerifiedNotice(uiState, modifier = Modifier.padding(horizontal = Spacing.l))
             Conversation(uiState, actions, readAloud, onOpenOfficialSource = onOpenOfficialSource, modifier = Modifier.weight(1f))
             val readOnlyRegion = uiState.readOnlyRegion
             if (readOnlyRegion != null) {

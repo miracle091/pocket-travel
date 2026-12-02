@@ -70,6 +70,9 @@ data class AiUiState(
     // Gli altri modelli di chat del servizio corrente che la chiave salvata vede, proposti con "Altro modello".
     val onlineOtherModels: List<OnlineModelEntry> = emptyList(),
     val apiKeyInput: String = "",
+    // Prova in corso della chiave scritta, ed esito dell'ultima (null: nessuna o gia' superata).
+    val isCheckingApiKey: Boolean = false,
+    val apiKeyCheck: ApiKeyCheck? = null,
     // ID dell'account per i servizi che lo vogliono nell'indirizzo (OnlineTerms.idField), salvato con la chiave.
     val accountIdInput: String = "",
     // Consenso a mandare ai servizi online i dati personali (AiSettingsStore.sharesPersonalData).
@@ -375,26 +378,38 @@ class AiAssistantViewModel @Inject constructor(
     fun onSelectedTextChanged(value: SelectedText) = _uiState.update { it.copy(selectedText = value) }
 
     fun onApiKeyInputChanged(value: String) {
-        _uiState.update { it.copy(apiKeyInput = value) }
+        _uiState.update { it.copy(apiKeyInput = value, apiKeyCheck = it.apiKeyCheck.takeIf { check -> check != ApiKeyCheck.REJECTED }) }
     }
 
     fun onAccountIdInputChanged(value: String) {
         _uiState.update { it.copy(accountIdInput = value) }
     }
 
+    /** Salva la chiave scritta dopo averla provata: una chiave rifiutata dal servizio non sostituisce quella salvata. */
     fun saveApiKey() {
         val key = _uiState.value.apiKeyInput.trim()
-        if (key.isBlank()) return
+        if (key.isBlank() || _uiState.value.isCheckingApiKey) return
         val provider = aiSettingsStore.onlineProvider()
-        if (provider.terms.idField != null) {
-            val id = _uiState.value.accountIdInput
-            if (!isValidAccountId(id)) return
-            aiSettingsStore.setAccountId(provider, id)
+        val id = _uiState.value.accountIdInput
+        val baseUrl = provider.baseUrlFor(id) ?: return
+        _uiState.update { it.copy(isCheckingApiKey = true, apiKeyCheck = null) }
+        viewModelScope.launch {
+            val check = onlineModelOptions.checkKey(provider, key, baseUrl)
+            // Servizio cambiato durante la prova: la chiave era per l'altro.
+            if (aiSettingsStore.onlineProvider() != provider) {
+                _uiState.update { it.copy(isCheckingApiKey = false) }
+                return@launch
+            }
+            if (check == ApiKeyCheck.REJECTED) {
+                _uiState.update { it.copy(isCheckingApiKey = false, apiKeyCheck = check) }
+                return@launch
+            }
+            if (provider.terms.idField != null) aiSettingsStore.setAccountId(provider, id)
+            aiSettingsStore.setApiKey(key)
+            onlineModelOptions.forget(provider)
+            _uiState.update { it.copy(isApiKeyConfigured = true, apiKeyInput = "", isCheckingApiKey = false, apiKeyCheck = check) }
+            loadOnlineModels(refreshList = false)
         }
-        aiSettingsStore.setApiKey(key)
-        onlineModelOptions.forget(aiSettingsStore.onlineProvider())
-        _uiState.update { it.copy(isApiKeyConfigured = true, apiKeyInput = "") }
-        loadOnlineModels(refreshList = false)
     }
 
     /** Cambiando servizio la chiave e' quella salvata per il nuovo, se c'e' (vedi AiSettingsStore.setOnlineProvider). */
@@ -406,7 +421,7 @@ class AiAssistantViewModel @Inject constructor(
     private fun showProvider(provider: OnlineProvider) {
         cancelAsk()
         _uiState.update {
-            it.copy(onlineProvider = provider, accountIdInput = aiSettingsStore.accountId(provider), onlineModelSetting = aiSettingsStore.onlineModelSetting(provider), sendsPhotos = aiSettingsStore.sendsPhotos(provider), isApiKeyConfigured = aiSettingsStore.hasApiKey(), answer = null, askedQuestion = null, emergencyCard = null, answerCredit = null)
+            it.copy(onlineProvider = provider, accountIdInput = aiSettingsStore.accountId(provider), onlineModelSetting = aiSettingsStore.onlineModelSetting(provider), sendsPhotos = aiSettingsStore.sendsPhotos(provider), isApiKeyConfigured = aiSettingsStore.hasApiKey(), apiKeyCheck = null, answer = null, askedQuestion = null, emergencyCard = null, answerCredit = null)
         }
         updateOnlineModels()
     }
@@ -461,6 +476,8 @@ class AiAssistantViewModel @Inject constructor(
                 canAttachPhoto = models[state.onlineProvider]?.let { onlineModelCatalog.supportsVision(state.onlineProvider, it) } == true,
                 onlineModelOptions = onlineModelOptions.options(state.onlineProvider),
                 onlineOtherModels = onlineModelOptions.others(state.onlineProvider),
+                // Elenco letto con la chiave salvata: la chiave funziona, l'avviso "non verificata" non serve piu'.
+                apiKeyCheck = state.apiKeyCheck.takeUnless { it == ApiKeyCheck.NOT_VERIFIED && onlineModelOptions.isKeyChecked(state.onlineProvider) },
             )
         }
     }
@@ -469,7 +486,7 @@ class AiAssistantViewModel @Inject constructor(
         cancelAsk()
         aiSettingsStore.clearApiKey()
         onlineModelOptions.forget(_uiState.value.onlineProvider)
-        _uiState.update { it.copy(isApiKeyConfigured = false, answer = null, askedQuestion = null, emergencyCard = null, answerCredit = null) }
+        _uiState.update { it.copy(isApiKeyConfigured = false, apiKeyCheck = null, answer = null, askedQuestion = null, emergencyCard = null, answerCredit = null) }
     }
 
     /** Cambia il modello selezionato senza scaricarlo: la UI mostra poi il pulsante di download

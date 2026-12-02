@@ -57,4 +57,24 @@ internal class OnlineModelOptions(
 
     /** La chiave di [provider] e' cambiata: i modelli visti con quella di prima non valgono piu'. */
     fun forget(provider: OnlineProvider) = available.update { it - provider }
+
+    /** Se l'elenco dei modelli di [provider] e' stato letto con la chiave salvata, che quindi funziona. */
+    fun isKeyChecked(provider: OnlineProvider): Boolean = provider in available.value
+
+    /**
+     * Prova [apiKey] sull'elenco dei modelli prima di salvarla. Solo un 401 o 403 la rifiuta: senza rete, con un altro
+     * errore o con un servizio senza elenco non si sa se vale, e si salva lo stesso con un avviso.
+     */
+    suspend fun checkKey(provider: OnlineProvider, apiKey: String, baseUrl: String): ApiKeyCheck {
+        if (!provider.terms.hasModelList) return ApiKeyCheck.ACCEPTED
+        val error = runCatchingCancellable { availability.availableModels(provider, apiKey, baseUrl) }.exceptionOrNull()
+        return when (error) {
+            null -> ApiKeyCheck.ACCEPTED
+            is ApiKeyRejectedException -> ApiKeyCheck.REJECTED
+            else -> ApiKeyCheck.NOT_VERIFIED
+        }
+    }
 }
+
+/** Esito della prova di una chiave nuova ([OnlineModelOptions.checkKey]). */
+enum class ApiKeyCheck { ACCEPTED, REJECTED, NOT_VERIFIED }
