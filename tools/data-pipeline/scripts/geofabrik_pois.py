@@ -15,7 +15,7 @@ sull'indice o con un indice ritoccato.
 1. Sceglie dall'indice di Geofabrik (index-v1.json) gli estratti "foglia" il cui poligono tocca il bbox (e il
    confine di --border, se c'e'), scartando quelli composti (alps, dach, britain-and-ireland...), coperti per lo
    piu' da estratti piu' piccoli. Vale come foglia anche un genitore che i figli coprono solo in minima parte
-   (northwestern-fed-district, con il solo kaliningrad).
+   (northwestern-fed-district, con il solo kaliningrad), senza gli anelli coperti dai figli.
    Le nazioni che nessuna foglia contiene hanno l'estratto in ESTRATTI_DELLE_NAZIONI (Saint-Pierre e Miquelon
    da openstreetmap.fr).
 2. Scarica ogni estratto (DOWNLOADS_IN_PARALLELO alla volta) e lo riduce con "osmium tags-filter" ai soli
@@ -113,6 +113,12 @@ DEL_PATRIMONIO_CON_WIKIDATA = {"leisure": {"garden"}, "man_made": {"tower", "bri
 # (scegli_estratti). Indice del 2026-11-30, senza gli estratti di primo livello: northwestern-fed-district 0,03, poi
 # australia 0,39, dove il resto del poligono e' quasi tutto mare.
 COPERTURA_MINIMA_DEI_FIGLI = 0.15
+# Genitore poco coperto che lo resta anche con un poligono prestato, che gli altri distretti coprono in gran parte
+# (0,80). Non vale per tutti: con un poligono prestato si scaricherebbero estratti grandi, come germany o us.
+POCO_COPERTO_CON_POLIGONO_PRESTATO = "northwestern-fed-district"
+# Da questa copertura in su, un anello di un genitore poco coperto vale come coperto dai figli. Indice del 2026-12-01:
+# 0,986 per quello di Kaliningrad; il resto dell'anello e' fuori dal confine della regione.
+COPERTURA_DI_UN_ANELLO = 0.95
 # Paesi che un estratto contiene ma l'indice non elenca: gcc-states ha anche l'Arabia Saudita, quello
 # dell'Irlanda l'Irlanda del Nord, quello della Malesia Singapore e Brunei.
 PAESI_MANCANTI = {"gcc-states": {"SA"}, "ireland-and-northern-ireland": {"GB"},
@@ -343,7 +349,7 @@ def paesi_estratto(props_by_id, cid):
     ha (nord-norge sta sotto norway)."""
     while cid in props_by_id:
         props = props_by_id[cid]
-        codes = set(props.get("iso3166-1:alpha2", [])) | {c.split("-")[0] for c in props.get("iso3166-2", [])}
+        codes = set(props.get("iso3166-1:alpha2") or []) | {c.split("-")[0] for c in props.get("iso3166-2") or []}
         codes |= PAESI_MANCANTI.get(cid, set())
         if codes:
             return codes
@@ -352,8 +358,9 @@ def paesi_estratto(props_by_id, cid):
 
 
 def scegli_estratti(index, bbox, iso=None, confine=None):
-    """[(id, url pbf)] degli estratti foglia (e dei genitori sotto COPERTURA_MINIMA_DEI_FIGLI) che toccano il bbox,
-    senza quelli composti. Con confine (Confine di
+    """[(id, url pbf)] degli estratti foglia (e dei genitori sotto COPERTURA_MINIMA_DEI_FIGLI, o uguali a
+    POCO_COPERTO_CON_POLIGONO_PRESTATO con un poligono prestato, senza gli anelli coperti dai figli:
+    COPERTURA_DI_UN_ANELLO) che toccano il bbox, senza quelli composti. Con confine (Confine di
     --border) solo quelli che toccano anche il confine: i POI fuori si scarterebbero comunque. Con iso (codice alpha-2
     della nazione della regione) e almeno un estratto di quella nazione tra i candidati, solo quelli: il bbox
     di Norvegia o Arabia Saudita contiene paesi interi (Svezia, Finlandia, Egitto, Iran...) che sarebbero
@@ -376,8 +383,23 @@ def scegli_estratti(index, bbox, iso=None, confine=None):
     poco_coperti = [(*c, rettangolo(c[2])) for c in poco_coperti]
     # Un poligono prestato e' quello di un antenato: non dice cosa copre l'estratto, quindi non esclude gli altri.
     borrowed = {f["properties"]["id"] for f in features if f["properties"].get("poligono_del_genitore")}
-    leaves += [c for c in poco_coperti
-               if copertura(c, [x for x in leaves if x[0] not in borrowed]) < COPERTURA_MINIMA_DEI_FIGLI]
+    poco_coperti = [c for c in poco_coperti
+                    if copertura(c, [x for x in leaves if x[0] not in borrowed]) < COPERTURA_MINIMA_DEI_FIGLI
+                    or c[0] in borrowed and c[0] == POCO_COPERTO_CON_POLIGONO_PRESTATO]
+    # Di quel genitore non contano gli anelli coperti da un figlio: il distretto ne ha uno per Kaliningrad, e la regione
+    # scaricherebbe 660 MB senza POI in piu'. Non vale un figlio che i filtri sotto scartano quando tengono il genitore:
+    # uno composto, senza una nazione del genitore, o che non tocca la regione. Il genitore tiene il suo rettangolo, che
+    # decide quali estratti sono composti.
+    props_by_id = {f["properties"]["id"]: f["properties"] for f in index["features"]}
+    foglie = list(leaves)
+    tutti = [c for c in foglie + poco_coperti if c[0] not in borrowed]
+    for cid, url, rings, rect in poco_coperti:
+        figli = [x for x in foglie if props_by_id[x[0]].get("parent") == cid and x[0] not in borrowed
+                 and paesi_estratto(props_by_id, x[0]) >= paesi_estratto(props_by_id, cid)
+                 and tocca_bbox(x[2], bbox) and (not confine or tocca_confine(x[2], confine))
+                 and copertura(x, tutti) < 0.5]
+        rings = [r for r in rings if copertura((cid, url, [r], rettangolo([r])), figli) < COPERTURA_DI_UN_ANELLO]
+        leaves.append((cid, url, rings, rect))
     # Composto = coperto per meta' o piu' da estratti piu' piccoli di tutto l'indice, non solo da quelli
     # che toccano il bbox: il bbox del Belgio tocca il mare di britain-and-ireland ma nessuna contea
     # inglese (si scaricherebbe tutta la Gran Bretagna; us per le Bahamas). Un'enclave non basta: il Marocco
@@ -387,7 +409,6 @@ def scegli_estratti(index, bbox, iso=None, confine=None):
     if confine:
         chosen = [c for c in chosen if tocca_confine(c[2], confine)]
     if iso:
-        props_by_id = {f["properties"]["id"]: f["properties"] for f in index["features"]}
         propri = [c for c in chosen if iso.upper() in paesi_estratto(props_by_id, c[0])]
         chosen = propri or chosen
     if not chosen:

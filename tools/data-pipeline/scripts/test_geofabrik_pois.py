@@ -158,6 +158,201 @@ class ScegliEstrattiTest(unittest.TestCase):
 
         self.assertEqual(sorted(chosen), ["centro", "nord-ovest"])
 
+    def test_la_parte_del_genitore_coperta_da_un_figlio_non_lo_fa_scegliere(self):
+        # Il distretto ha un anello a parte per Kaliningrad, quasi uguale al poligono del figlio.
+        nord_ovest = quadrato("nord-ovest", 0, 0, 20, 20, "russia")
+        nord_ovest["geometry"] = {"type": "MultiPolygon", "coordinates": [[anello(0, 0, 20, 20)], [anello(-9, 0, -7, 2)]]}
+        # Un angolo tagliato: il figlio non copre tutti i punti della griglia.
+        kaliningrad = quadrato("kaliningrad", -8.99, 0, -7, 2, "nord-ovest")
+        kaliningrad["geometry"]["coordinates"] = [[[-8.99, 0], [-7, 0], [-7, 2], [-8.8, 2], [-8.99, 1.8], [-8.99, 0]]]
+        index = {"features": [quadrato("russia", -10, 0, 40, 20), nord_ovest, kaliningrad]}
+
+        self.assertEqual([c for c, _ in geofabrik_pois.scegli_estratti(index, (-9.5, 0.5, -7.5, 1.5))], ["kaliningrad"])
+        self.assertEqual([c for c, _ in geofabrik_pois.scegli_estratti(index, (5, 5, 6, 6))], ["nord-ovest"])
+        # Una regione che tocca anche il resto del distretto li prende tutti e due.
+        self.assertEqual(sorted(c for c, _ in geofabrik_pois.scegli_estratti(index, (-8, 0.5, 1, 1.5))),
+                         ["kaliningrad", "nord-ovest"])
+
+    def test_un_figlio_che_copre_solo_parte_di_un_anello_non_esclude_il_genitore(self):
+        nord_ovest = quadrato("nord-ovest", 0, 0, 20, 20, "russia")
+        nord_ovest["geometry"] = {"type": "MultiPolygon", "coordinates": [[anello(0, 0, 20, 20)], [anello(-9, 0, -7, 2)]]}
+        index = {"features": [
+            quadrato("russia", -10, 0, 40, 20),
+            nord_ovest,
+            quadrato("kaliningrad", -8.8, 0, -7, 2, "nord-ovest"),
+        ]}
+
+        chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (-9.5, 0.5, -7.5, 1.5))]
+
+        self.assertEqual(sorted(chosen), ["kaliningrad", "nord-ovest"])
+
+    def test_un_estratto_che_non_e_un_figlio_non_toglie_anelli_al_genitore(self):
+        nord_ovest = quadrato("nord-ovest", 0, 0, 20, 20, "russia")
+        nord_ovest["geometry"] = {"type": "MultiPolygon", "coordinates": [[anello(0, 0, 20, 20)], [anello(-9, 0, -7, 2)]]}
+        index = {"features": [
+            quadrato("russia", -10, 0, 40, 20),
+            nord_ovest,
+            quadrato("figlio", 0, 0, 1, 1, "nord-ovest"),
+            quadrato("altro", -8.99, 0, -7, 2, "russia"),
+        ]}
+
+        chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (-8.5, 0.5, -7.5, 1.5))]
+
+        self.assertEqual(sorted(chosen), ["altro", "nord-ovest"])
+
+    def test_un_figlio_scartato_perche_composto_non_toglie_anelli_al_genitore(self):
+        # Un estratto che non e' un figlio copre il 55% di kaliningrad: senza il distretto, il resto non avrebbe estratti.
+        nord_ovest = quadrato("nord-ovest", 0, 0, 20, 20, "russia")
+        nord_ovest["geometry"] = {"type": "MultiPolygon", "coordinates": [[anello(0, 0, 20, 20)], [anello(-9, 0, -7, 2)]]}
+        index = {"features": [
+            quadrato("russia", -10, 0, 40, 20),
+            nord_ovest,
+            quadrato("kaliningrad", -8.99, 0, -7, 2, "nord-ovest"),
+            quadrato("speciale", -9, 0, -7.9, 2, "russia"),
+        ]}
+
+        chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (-8.5, 0.5, -7.2, 1.5))]
+
+        self.assertEqual(sorted(chosen), ["nord-ovest", "speciale"])
+
+        # Anche se a renderlo composto e' un altro genitore poco coperto.
+        index["features"].append(quadrato("citta", -9, 0, -8.9, 0.1, "speciale"))
+        chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (-8.5, 0.5, -7.2, 1.5))]
+        self.assertEqual(sorted(chosen), ["nord-ovest", "speciale"])
+
+    def test_un_figlio_di_un_altra_nazione_non_toglie_anelli_al_genitore(self):
+        nord_ovest = quadrato("nord-ovest", 0, 0, 20, 20, "russia")
+        nord_ovest["geometry"] = {"type": "MultiPolygon", "coordinates": [[anello(0, 0, 20, 20)], [anello(-9, 0, -7, 2)]]}
+        russia = quadrato("russia", -10, 0, 40, 20)
+        russia["properties"]["iso3166-1:alpha2"] = ["RU"]
+        figlio = quadrato("figlio", -8.99, 0, -7, 2, "nord-ovest")
+        figlio["properties"]["iso3166-1:alpha2"] = ["LT"]
+        index = {"features": [russia, nord_ovest, figlio, quadrato("vicino", -7, 0, -5, 2, "russia")]}
+
+        chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (-8.5, 0.5, -6, 1.5), "ru")]
+        self.assertEqual(sorted(chosen), ["nord-ovest", "vicino"])
+
+        # Con la nazione del genitore in piu' della sua il filtro lo tiene, quindi l'anello si toglie.
+        figlio["properties"]["iso3166-1:alpha2"] = ["LT", "RU"]
+        chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (-8.5, 0.5, -6, 1.5), "ru")]
+        self.assertEqual(sorted(chosen), ["figlio", "vicino"])
+
+    def test_il_distretto_resta_anche_con_il_poligono_della_russia(self):
+        # Il poligono della Russia e' coperto dagli altri distretti: la misura non dice niente di questo.
+        for fid, expected in (("northwestern-fed-district", ["centro", "northwestern-fed-district"]), ("altro", ["centro"])):
+            distretto = quadrato(fid, 0, 0, 40, 20, "russia")
+            distretto["properties"]["poligono_del_genitore"] = True
+            index = {"features": [
+                quadrato("russia", 0, 0, 40, 20),
+                distretto,
+                quadrato("kaliningrad", 0, 0, 2, 2, fid),
+                quadrato("centro", 20, 0, 40, 20, "russia"),
+            ]}
+
+            chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (10, 5, 25, 15))]
+
+            self.assertEqual(sorted(chosen), expected)
+
+    def test_con_il_poligono_della_russia_kaliningrad_non_scarica_il_distretto(self):
+        russia = quadrato("russia", 0, 0, 40, 20)
+        russia["geometry"] = {"type": "MultiPolygon", "coordinates": [[anello(0, 0, 40, 20)], [anello(-9, 0, -7, 2)]]}
+        distretto = quadrato("northwestern-fed-district", 0, 0, 40, 20, "russia")
+        distretto["geometry"] = russia["geometry"]
+        distretto["properties"]["poligono_del_genitore"] = True
+        index = {"features": [
+            russia,
+            distretto,
+            quadrato("kaliningrad", -8.99, 0, -7, 2, "northwestern-fed-district"),
+            quadrato("centro", 20, 0, 40, 20, "russia"),
+        ]}
+
+        self.assertEqual([c for c, _ in geofabrik_pois.scegli_estratti(index, (-8.5, 0.5, -7.5, 1.5))], ["kaliningrad"])
+        self.assertEqual(sorted(c for c, _ in geofabrik_pois.scegli_estratti(index, (10, 5, 25, 15))),
+                         ["centro", "northwestern-fed-district"])
+
+    def test_genitore_di_isole_piccole_tutte_coperte_dai_figli(self):
+        # Nessun punto della griglia di copertura cade nelle isole: il genitore sembra poco coperto.
+        isole = quadrato("isole", 0, 0, 1, 1, "oceano")
+        isole["geometry"] = {"type": "MultiPolygon", "coordinates": [
+            [anello(10, 10, 10.2, 10.2)], [anello(30.1, 30.1, 30.3, 30.3)]]}
+        index = {"features": [
+            quadrato("oceano", 0, 0, 60, 60),
+            isole,
+            quadrato("isola-a", 10, 10, 10.199, 10.2, "isole"),
+            quadrato("isola-b", 30.1, 30.1, 30.299, 30.3, "isole"),
+            quadrato("altro", 50, 50, 55, 55, "oceano"),
+        ]}
+
+        self.assertEqual([c for c, _ in geofabrik_pois.scegli_estratti(index, (52, 52, 53, 53))], ["altro"])
+        # Una regione che tocca tutti e due i figli: al genitore non resta nessun anello.
+        self.assertEqual(sorted(c for c, _ in geofabrik_pois.scegli_estratti(index, (10.1, 10.1, 30.2, 30.2))),
+                         ["isola-a", "isola-b"])
+
+    def test_senza_un_anello_il_genitore_non_diventa_composto(self):
+        # Con il rettangolo della sola seconda isola, isola-b coprirebbe il 60% del genitore.
+        isole = quadrato("isole", 0, 0, 1, 1, "oceano")
+        isole["geometry"] = {"type": "MultiPolygon", "coordinates": [
+            [anello(10, 10, 10.2, 10.2)], [anello(30.1, 30.1, 30.3, 30.3)]]}
+        index = {"features": [
+            quadrato("oceano", 0, 0, 60, 60),
+            isole,
+            quadrato("isola-a", 10, 10, 10.199, 10.2, "isole"),
+            quadrato("isola-b", 30.1, 30.1, 30.22, 30.3, "isole"),
+            quadrato("vicino", 30.3, 30.1, 30.6, 30.3, "oceano"),
+        ]}
+
+        chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (10.1, 10.1, 30.5, 30.25))]
+
+        self.assertEqual(sorted(chosen), ["isola-a", "isola-b", "isole", "vicino"])
+
+    def test_senza_un_anello_il_genitore_non_rende_composto_un_altro_estratto(self):
+        # Con il rettangolo della sola seconda isola, il genitore sarebbe piu' piccolo di vicino e ne coprirebbe meta'.
+        isole = quadrato("isole", 0, 0, 1, 1, "oceano")
+        isole["geometry"] = {"type": "MultiPolygon", "coordinates": [
+            [anello(10, 10, 10.2, 10.2)], [anello(30.1, 30.1, 30.3, 30.3)]]}
+        index = {"features": [
+            quadrato("oceano", 0, 0, 60, 60),
+            isole,
+            quadrato("isola-a", 10, 10, 10.199, 10.2, "isole"),
+            quadrato("vicino", 30.19, 30.1, 30.4, 30.3, "oceano"),
+            quadrato("altro", 30.36, 30.1, 30.8, 30.3, "oceano"),
+        ]}
+
+        chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (10.1, 10.1, 30.5, 30.25))]
+
+        self.assertIn("vicino", chosen)
+
+    def test_un_figlio_che_la_regione_non_tocca_non_toglie_anelli_al_genitore(self):
+        nord_ovest = quadrato("nord-ovest", 0, 0, 20, 20, "russia")
+        nord_ovest["geometry"] = {"type": "MultiPolygon", "coordinates": [[anello(0, 0, 20, 20)], [anello(-9, 0, -7, 2)]]}
+        index = {"features": [
+            quadrato("russia", -10, 0, 40, 20),
+            nord_ovest,
+            quadrato("kaliningrad", -8.92, 0, -7, 2, "nord-ovest"),
+            quadrato("vicino", -10, 0, -9, 2, "russia"),
+        ]}
+        striscia = (-9.5, 0.5, -8.95, 1.5)
+
+        chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, striscia)]
+        self.assertEqual(sorted(chosen), ["nord-ovest", "vicino"])
+
+        # Il rettangolo tocca il figlio, il confine no.
+        confine = geofabrik_pois.Confine({"type": "Polygon", "coordinates": [anello(*striscia)]})
+        chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (-9.5, 0.5, -7.5, 1.5), confine=confine)]
+        self.assertEqual(sorted(chosen), ["nord-ovest", "vicino"])
+
+    def test_i_codici_delle_nazioni_null_valgono_come_mancanti(self):
+        russia = quadrato("russia", -10, 0, 40, 20)
+        russia["properties"].update({"iso3166-1:alpha2": None, "iso3166-2": None})
+        index = {"features": [
+            russia,
+            quadrato("nord-ovest", 0, 0, 20, 20, "russia"),
+            quadrato("kaliningrad", 0, 0, 2, 2, "nord-ovest"),
+            quadrato("altrove", 50, 0, 60, 10),
+        ]}
+
+        self.assertEqual([c for c, _ in geofabrik_pois.scegli_estratti(index, (52, 2, 53, 3))], ["altrove"])
+
     def test_un_figlio_con_il_poligono_del_genitore_non_lo_esclude(self):
         # Come kaliningrad se il suo poligono mancasse ovunque: con quello prestato coprirebbe tutto il distretto.
         kaliningrad = quadrato("kaliningrad", 0, 0, 20, 20, "nord-ovest")
