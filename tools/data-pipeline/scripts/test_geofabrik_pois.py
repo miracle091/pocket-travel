@@ -89,6 +89,22 @@ class CompletaGeometrieTest(unittest.TestCase):
                 self.assertRaises(SystemExit):
             geofabrik_pois.completa_geometrie(index, cache, "test")
 
+    def test_pbf_con_un_altro_nome_prende_il_poligono_del_genitore_senza_scaricare(self):
+        # Come Saint-Pierre-et-Miquelon: il pbf non finisce in -latest.osm.pbf, quindi non c'e' un .poly accanto.
+        altro = vuoto("altro", "giappone")
+        altro["properties"]["urls"]["pbf"] = "https://example.org/altro.osm.pbf"
+        index = {"features": [quadrato("giappone", 0, 0, 20, 10), altro]}
+
+        with tempfile.TemporaryDirectory() as cache, \
+                mock.patch.object(geofabrik_pois, "scarica") as scarica:
+            geofabrik_pois.completa_geometrie(index, cache, "test")
+
+        scarica.assert_not_called()
+        self.assertEqual(altro["geometry"], index["features"][0]["geometry"])
+        self.assertTrue(altro["properties"]["poligono_del_genitore"])
+        self.assertEqual([c for c, _ in geofabrik_pois.scegli_estratti(index, (1, 1, 2, 2))], ["altro"])
+
+
 class ScegliEstrattiTest(unittest.TestCase):
     def test_foglie_che_toccano_il_bbox_senza_i_composti_ne_i_genitori(self):
         index = {"features": [
@@ -185,6 +201,18 @@ class ScegliEstrattiTest(unittest.TestCase):
         chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (-9.5, 0.5, -7.5, 1.5))]
 
         self.assertEqual(sorted(chosen), ["kaliningrad", "nord-ovest"])
+
+    def test_un_figlio_poco_piu_grande_dell_anello_lo_toglie_lo_stesso(self):
+        # Geofabrik allarga di poco kaliningrad: il rettangolo supera quello dell'anello, ma lo copre.
+        nord_ovest = quadrato("nord-ovest", 0, 0, 20, 20, "russia")
+        nord_ovest["geometry"] = {"type": "MultiPolygon", "coordinates": [[anello(0, 0, 20, 20)], [anello(-9, 0, -7, 2)]]}
+        index = {"features": [
+            quadrato("russia", -10, -1, 40, 20),
+            nord_ovest,
+            quadrato("kaliningrad", -9.01, -0.01, -7, 2, "nord-ovest"),
+        ]}
+
+        self.assertEqual([c for c, _ in geofabrik_pois.scegli_estratti(index, (-9.5, 0.5, -7.5, 1.5))], ["kaliningrad"])
 
     def test_un_estratto_che_non_e_un_figlio_non_toglie_anelli_al_genitore(self):
         nord_ovest = quadrato("nord-ovest", 0, 0, 20, 20, "russia")
@@ -452,13 +480,15 @@ class ScegliEstrattiTest(unittest.TestCase):
         self.assertEqual(chosen, ["central-america"])
 
     def test_con_iso_nazione_tra_due_foglie_che_non_la_coprono(self):
-        # Come San Marino: il bbox tocca centro e nord-est, ma solo italy contiene la nazione.
+        # Come San Marino: il bbox tocca centro e nord-est, ma solo italy lo contiene (2,1 GB): l'estratto e' di
+        # openstreetmap.fr, 1,6 MB.
         index = {"features": [quadrato("italy", 0, 0, 20, 10),
                               quadrato("centro", 0, 0, 9, 10, "italy"), quadrato("nord-est", 11, 0, 20, 10, "italy")]}
 
-        chosen = [cid for cid, _ in geofabrik_pois.scegli_estratti(index, (8, 4, 12, 6), "sm")]
+        chosen = geofabrik_pois.scegli_estratti(index, (8, 4, 12, 6), "sm")
 
-        self.assertEqual(chosen, ["italy"])
+        self.assertEqual(chosen, [("san_marino", geofabrik_pois.ESTRATTI_DELLE_NAZIONI["SM"])])
+        self.assertTrue(chosen[0][1].startswith("https://download.openstreetmap.fr/"))
 
     def test_con_iso_nazione_con_l_estratto_fuori_da_geofabrik(self):
         # Come Saint-Pierre e Miquelon: la foglia vicina (Terranova) non lo contiene, l'estratto e' di openstreetmap.fr.

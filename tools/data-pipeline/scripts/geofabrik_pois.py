@@ -126,11 +126,13 @@ PAESI_MANCANTI = {"gcc-states": {"SA"}, "ireland-and-northern-ireland": {"GB"},
 # Nazioni senza un estratto proprio la cui terra non sta in nessuna foglia che tocca il loro bbox: le Isole Vergini
 # Britanniche toccano solo us/us-virgin-islands, Trinidad e Tobago solo venezuela, e il taglio sul confine lascerebbe
 # un pacchetto vuoto; le isole stanno nel poligono di central-america. San Marino sta tra i poligoni di centro e
-# nord-est, senza esserne coperto: solo italy lo contiene. Saint-Pierre e Miquelon sta solo in canada (6,5 GB; la
+# nord-est, senza esserne coperto: solo italy lo contiene (2,1 GB, oltre i 45 minuti per regione a 0,4 MB/s; 1,6 MB
+# da openstreetmap.fr). Saint-Pierre e Miquelon sta solo in canada (6,5 GB; la
 # foglia newfoundland-and-labrador ne ha un solo oggetto): un URL completo indica l'estratto giornaliero di
 # openstreetmap.fr (stessi dati OpenStreetMap, 1,5 MB).
 ESTRATTI_DELLE_NAZIONI = {
-    "VG": "central-america", "TT": "central-america", "SM": "italy",
+    "VG": "central-america", "TT": "central-america",
+    "SM": "https://download.openstreetmap.fr/extracts/europe/san_marino-latest.osm.pbf",
     "PM": "https://download.openstreetmap.fr/extracts/north-america/saint_pierre_et_miquelon-latest.osm.pbf",
 }
 NODE_KEYS = ("amenity", "shop", "tourism", "leisure", "historic")
@@ -245,9 +247,11 @@ def completa_geometrie(index, cache, user_agent):
     for feature in index["features"]:
         props, geometry = feature["properties"], feature.get("geometry")
         pbf = props.get("urls", {}).get("pbf", "")
-        if not geometry or not pbf.endswith("-latest.osm.pbf") or anelli(geometry):
+        if not geometry or not pbf or anelli(geometry):
             continue
-        polygons = poligono_scaricato(pbf.removesuffix("-latest.osm.pbf"), cache, nome_file(props["id"]), user_agent)
+        # Un pbf con un altro nome non ha i file .geojson e .poly accanto: va dritto al poligono di un antenato.
+        polygons = (poligono_scaricato(pbf.removesuffix("-latest.osm.pbf"), cache, nome_file(props["id"]), user_agent)
+                    if pbf.endswith("-latest.osm.pbf") else [])
         feature["geometry"] = {"type": "MultiPolygon", "coordinates": polygons}
         if not polygons:
             missing.append(feature)
@@ -325,14 +329,15 @@ def area(rect):
     return (rect[2] - rect[0]) * (rect[3] - rect[1])
 
 
-def copertura(big, leaves, n=20):
+def copertura(big, leaves, n=20, solo_piu_piccoli=True):
     """Quota dei punti di una griglia n x n interni a big che cadono in un estratto piu' piccolo: vicina a 1
     per un estratto composto (dach, alps, britain-and-ireland, us), sotto 0,15 per gli altri. Solo punti
-    interni: i vertici stanno nel margine di mare, che le foglie coprono solo in parte."""
+    interni: i vertici stanno nel margine di mare, che le foglie coprono solo in parte. Con solo_piu_piccoli
+    falso conta ogni estratto di leaves (per gli anelli di un genitore: un figlio un po' piu' grande li copre)."""
     bid, _, brings, brect = big
     # A parita' di rettangolo conta l'id: di south-africa e south-africa-and-lesotho (stesso rettangolo)
     # ne resta uno solo.
-    smaller = [leaf for leaf in leaves if (area(leaf[3]), leaf[0]) < (area(brect), bid)]
+    smaller = [leaf for leaf in leaves if not solo_piu_piccoli or (area(leaf[3]), leaf[0]) < (area(brect), bid)]
     minx, miny, maxx, maxy = brect
     points = [(minx + (i + 0.5) * (maxx - minx) / n, miny + (j + 0.5) * (maxy - miny) / n)
               for i in range(n) for j in range(n)]
@@ -398,7 +403,8 @@ def scegli_estratti(index, bbox, iso=None, confine=None):
                  and paesi_estratto(props_by_id, x[0]) >= paesi_estratto(props_by_id, cid)
                  and tocca_bbox(x[2], bbox) and (not confine or tocca_confine(x[2], confine))
                  and copertura(x, tutti) < 0.5]
-        rings = [r for r in rings if copertura((cid, url, [r], rettangolo([r])), figli) < COPERTURA_DI_UN_ANELLO]
+        rings = [r for r in rings
+                 if copertura((cid, url, [r], rettangolo([r])), figli, solo_piu_piccoli=False) < COPERTURA_DI_UN_ANELLO]
         leaves.append((cid, url, rings, rect))
     # Composto = coperto per meta' o piu' da estratti piu' piccoli di tutto l'indice, non solo da quelli
     # che toccano il bbox: il bbox del Belgio tocca il mare di britain-and-ireland ma nessuna contea

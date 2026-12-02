@@ -31,6 +31,7 @@ Oltre alle categorie di Keep a Changelog, la sezione "Cambiamenti incompatibili"
 - Meteo, allerte e consigli di viaggio del Regno Unito: con un DNS che non risponde, ogni richiesta si ferma entro 10 secondi e restano i dati salvati.
 - Punti di interesse della Russia: la pipeline usa di nuovo l'estratto di Geofabrik del distretto Nord-Ovest, escluso perché contiene quello di Kaliningrad, che ne copre solo una piccola parte. Senza, Russia - Nord europeo restava con i punti di interesse di prima. Le regioni interessate si aggiornano dalla prossima generazione dei punti di interesse.
 - Punti di interesse di Russia - Kaliningrad: la pipeline usa solo l'estratto di Kaliningrad. Quello del distretto Nord-Ovest (660 MB) non aggiunge punti di interesse a questa regione.
+- Punti di interesse di San Marino: la pipeline usa l'estratto giornaliero di openstreetmap.fr (1,6 MB) al posto di quello dell'Italia (2,1 GB), che non si scaricava entro il tempo concesso a ogni regione.
 
 ## [0.15.0] - 2026-11-29
 
