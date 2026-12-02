@@ -196,6 +196,7 @@ internal fun ApiKeySetup(uiState: AiUiState, actions: AiActions) {
 
 // Cosa fa delle domande il servizio scelto, con il collegamento ai suoi impegni sulla privacy; per Gemini anche
 // l'avviso sul piano a pagamento nell'UE (condizioni di Gemini per le app usate nello Spazio economico europeo), per
+// Scaleway le richieste conservate se causano errori o abusi, per
 // OpenRouter come escludere i fornitori che conservano le domande, per Claude i crediti API inclusi nei piani di
 // claude.ai (un'app di terzi non può usare l'accesso con l'account claude.ai), per i modelli Max di Alibaba il calcolo
 // che può avvenire fuori dall'UE. Con un modello di Anthropic o Google su DeepInfra
@@ -230,6 +231,13 @@ private fun ProviderPrivacy(provider: OnlineProvider, model: String?) {
         if (provider == OnlineProvider.GEMINI) {
             Text(
                 stringResource(R.string.ai_privacy_gemini_paid_eu),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (provider == OnlineProvider.SCALEWAY) {
+            Text(
+                stringResource(R.string.ai_privacy_scaleway_errors),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

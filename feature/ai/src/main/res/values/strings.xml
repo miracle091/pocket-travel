@@ -121,6 +121,7 @@
         <item quantity="other">%1$s conserva le domande fino a %2$d giorni per i controlli contro gli abusi e non le usa per addestrare i modelli</item>
     </plurals>
     <string name="ai_privacy_openrouter_zdr_only">Con le impostazioni predefinite dell\'account, le domande possono essere inviate anche a fornitori che le conservano per i controlli contro gli abusi. Per escluderli, scegli “ZDR only” nelle impostazioni sulla privacy di OpenRouter</string>
+    <string name="ai_privacy_scaleway_errors">Scaleway conserva fino a 2 settimane solo le richieste che causano un errore del servizio o che sembrano abusi</string>
     <string name="ai_privacy_openrouter_settings">Impostazioni sulla privacy di OpenRouter</string>
     <string name="ai_privacy_outside_eu">Con questo modello Alibaba Cloud può eseguire la domanda fuori dall\'Unione europea</string>
     <string name="ai_privacy_claude_plan_credits">I piani Max, Ultra e Team di claude.ai includono ogni mese crediti API (100, 200 e fino a 500 USD). Si collegano a un\'organizzazione della Console da claude.ai, in Impostazioni → Fatturazione (nei piani Team in Impostazioni dell\'organizzazione → Fatturazione), e si usano con una chiave API normale</string>
